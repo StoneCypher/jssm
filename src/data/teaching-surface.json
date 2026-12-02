@@ -1,15 +1,15 @@
 {
   "manifest": "teaching-surface",
-  "verified": "2026-06-27",
+  "verified": "2026-12-02",
   "spec": "notes/superpowers/specs/2026-06-27-help-bar-teaching-surface.md",
-  "note": "Multi-surface. Language features use grammar.rules as their claims; other surfaces use units. Surfaces 2-7 are v5-provisional pending StoneCypher/jssm#822 (v6 re-enumeration).",
+  "note": "Multi-surface. Language features use grammar.rules as their claims; other surfaces use units. Surfaces 2-7 were seeded from v5 and have since been enumerated against v6 (StoneCypher/jssm#1009; broader re-confirmation is tracked in #822): every unit is classified, and features with no help page yet are reported as uncovered.",
   "groundTruths": {
     "language": "src/ts/fsl_parser.peg",
     "api": "src/ts/jssm.ts (exported symbols)",
     "viz": "src/ts/jssm_viz.ts (exported symbols)",
     "editor": "src/ts/cm6/fsl_language.ts (exported symbols)",
     "webcomponent": "custom-elements.json (CEM tag names)",
-    "cli": "package.json bin + src/ts/cli (subcommands, render targets, dispatcher flags)",
+    "cli": "package.json + packages/*/package.json bin + src/ts/cli (subcommands with a plugin.ts, render targets, dispatcher flags)",
     "llm-prompt": "src/ts/cli/subcommands/export-system-prompt/plugin.ts (prompt headings)"
   },
   "features": [
@@ -75,7 +75,7 @@
       "surface": "language",
       "title": "Weighted / probabilistic arrows",
       "grammar": {
-        "rules": ["ArrowProbability", "Cycle", "NonNegNumber", "IntegerLiteral", "JsNumericLiteral", "JsBinaryIntegerLiteral", "JsDecimalIntegerLiteral", "JsDecimalLiteral", "JsHexIntegerLiteral", "JsNExponentIndicator", "JsNExponentPart", "JsNSignedInteger", "NonJsOctalIntegerLiteral"],
+        "rules": ["ArrowProbability", "WeightedLabelList", "WeightedLabelMember", "Cycle", "NonNegNumber", "IntegerLiteral", "JsNumericLiteral", "JsBinaryIntegerLiteral", "JsDecimalIntegerLiteral", "JsDecimalLiteral", "JsHexIntegerLiteral", "JsNExponentIndicator", "JsNExponentPart", "JsNSignedInteger", "NonJsOctalIntegerLiteral"],
         "terminals": ["%", "Pi", "Phi", "Infinity", "NaN", "π", "φ", "∞"]
       },
       "tier": "advanced",
@@ -199,7 +199,7 @@
       "id": "groups",
       "surface": "language",
       "title": "Groups and named lists",
-      "grammar": { "rules": ["NamedList", "GroupRef", "GroupMember", "GroupMemberList"], "terminals": ["&"] },
+      "grammar": { "rules": ["NamedList", "GroupRef", "GroupMember", "GroupMemberList", "GroupAliasMember"], "terminals": ["&"] },
       "tier": "intermediate",
       "dependsOn": ["states"],
       "indexTerms": ["group", "named list", "&", "reusable", "set"]
@@ -208,7 +208,7 @@
       "id": "hooks",
       "surface": "language",
       "title": "Boundary hooks",
-      "grammar": { "rules": ["HookDeclaration", "HookDefinition", "HookEvent", "MachineHookDefinition"], "terminals": ["on", "enter", "exit", "do"] },
+      "grammar": { "rules": ["HookDeclaration", "HookDefinition", "HookEvent", "HookStateSubject", "MachineHookDefinition"], "terminals": ["on", "enter", "exit", "do"] },
       "tier": "intermediate",
       "dependsOn": ["states", "groups"],
       "indexTerms": ["hook", "on enter", "on exit", "boundary", "callback"]
@@ -280,6 +280,30 @@
       "indexTerms": ["arrange", "layout", "rank", "position"]
     },
     {
+      "id": "ordered-arrange",
+      "surface": "language",
+      "title": "Ordered layout hints (oarrange, farrange)",
+      "grammar": { "rules": ["OArrangeDeclaration", "FArrangeDeclaration"], "terminals": ["oarrange", "farrange"] },
+      "tier": "advanced",
+      "dependsOn": ["arrange"],
+      "indexTerms": ["oarrange", "farrange", "ordered arrange", "layout order", "same rank"],
+      "since": "5.153.0",
+      "teachingNote": "oarrange = same rank plus best-effort left-to-right order; farrange forces that order by relaxing members' real edges. No help page yet (reported uncovered)."
+    },
+    {
+      "id": "typed-vals",
+      "surface": "language",
+      "title": "Typed machine values (val)",
+      "grammar": {
+        "rules": ["MachineVal", "ValType", "ValTypeBoolean", "ValTypeString", "ValTypeInt", "ValIntRange", "ValSignedInt", "ValTypeEnum", "ValEnumMember", "ValEnumBadChar", "ValVal"],
+        "terminals": ["val", "boolean", "string", "int", "enum", "..", "default", "required"]
+      },
+      "tier": "advanced",
+      "dependsOn": ["machine-attributes"],
+      "indexTerms": ["val", "typed value", "int", "enum", "boolean", "string", "range", "default", "required", "extended state"],
+      "teachingNote": "`val name : <type> default <v> required;`, where `default <v>` and `required` are each optional and <type> is boolean, string, int, int lo..hi (e.g. int 0..100), or enum(a, b). Read from JS with val / vals / val_type (api-data). No help page yet (reported uncovered)."
+    },
+    {
       "id": "lexical-internal",
       "surface": "language",
       "title": "Lexical machinery (internal)",
@@ -315,7 +339,7 @@
       "id": "api-machine",
       "surface": "api",
       "title": "The Machine and its factories",
-      "units": ["Machine", "sm", "from", "make", "compile", "parse", "deserialize", "transfer_state_properties"],
+      "units": ["Machine", "JssmMachine", "sm", "fsl", "from", "create", "make", "compile", "parse", "JssmParseOptions", "deserialize", "transfer_state_properties"],
       "tier": "core",
       "dependsOn": ["states", "transitions"],
       "indexTerms": ["state_machine", "sm", "from", "compile", "deserialize", "instantiate", "Machine"]
@@ -342,7 +366,7 @@
       "id": "api-constants",
       "surface": "api",
       "title": "Exported constants and vocabularies",
-      "units": ["constants", "shapes", "gviz_shapes", "named_colors", "state_name_chars", "state_name_first_chars", "is_state_name_first_char", "is_state_name_char", "action_label_chars", "FslDirections"],
+      "units": ["constants", "shapes", "gviz_shapes", "named_colors", "state_name_chars", "state_name_first_chars", "is_state_name_first_char", "is_state_name_char", "action_label_chars", "all_state_name_chars", "all_state_name_first_chars", "all_action_label_chars", "FslDirections"],
       "tier": "intermediate",
       "dependsOn": ["api-machine"],
       "indexTerms": ["constants", "shapes", "named_colors", "directions"]
@@ -365,6 +389,176 @@
       "dependsOn": ["api-machine"],
       "indexTerms": ["seq", "random", "weighted", "sleep", "utility"],
       "teachingNote": "Exported but flagged in-source as belonging in a separate utility library; teach sparingly."
+    },
+    {
+      "id": "api-transitions",
+      "surface": "api",
+      "title": "Driving a machine: transitions and actions (API)",
+      "units": ["transition", "go", "force_transition", "act", "action", "override", "valid_action", "valid_transition", "valid_force_transition"],
+      "tier": "core",
+      "dependsOn": ["api-machine", "transitions"],
+      "indexTerms": ["transition", "go", "act", "action", "force_transition", "override", "valid_transition"],
+      "teachingNote": "act is used in passing in tut-api-machine's example, which does not teach this family. `action` is an alias of `act` and replaces 5.x `do()`. No help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-state-queries",
+      "surface": "api",
+      "title": "Current state and state predicates (API)",
+      "units": ["state", "machine_state", "states", "has_state", "state_for", "label_for", "display_text", "is_start_state", "is_end_state", "is_final", "state_is_final", "is_terminal", "state_is_terminal", "has_terminals", "is_complete", "state_is_complete", "has_completes", "is_unenterable", "has_unenterables", "failed_outputs", "is_failed_output", "is_failed", "current_action_for", "current_action_edge_for"],
+      "tier": "core",
+      "dependsOn": ["api-machine", "states"],
+      "indexTerms": ["state", "states", "is_final", "is_terminal", "is_complete", "unenterable", "failed output", "label"],
+      "teachingNote": "state() is used in passing in tut-api-machine, which does not teach this family. Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-graph-queries",
+      "surface": "api",
+      "title": "Edges, transitions and actions as data (API)",
+      "units": ["list_edges", "list_transitions", "list_entrances", "list_exits", "list_named_transitions", "edges_between", "get_transition_by_state_names", "lookup_transition_for", "list_actions", "actions", "uses_actions", "uses_forced_transitions", "list_states_having_action", "list_exit_actions", "probable_action_exits"],
+      "tier": "intermediate",
+      "dependsOn": ["api-machine", "transitions"],
+      "indexTerms": ["edges", "list_edges", "list_exits", "list_entrances", "actions", "named transitions", "introspection"],
+      "teachingNote": "Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-machine-metadata",
+      "surface": "api",
+      "title": "Machine attributes and declarations (API)",
+      "units": ["machine_name", "machine_author", "machine_contributor", "machine_comment", "machine_definition", "machine_language", "machine_license", "machine_version", "npm_name", "fsl_version", "editor_config", "default_size", "code_allows_override", "config_allows_override", "allows_override", "allow_islands", "raw_state_declarations", "state_declaration", "state_declarations"],
+      "tier": "intermediate",
+      "dependsOn": ["api-machine", "machine-attributes"],
+      "indexTerms": ["machine_name", "machine_author", "machine_license", "fsl_version", "metadata", "state declarations", "allows_override", "allow_islands"],
+      "teachingNote": "JS readers for the FSL machine attributes and single-value configs. Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-data",
+      "surface": "api",
+      "title": "Machine data, properties and typed vals (API)",
+      "units": ["data", "set_data", "prop", "strict_prop", "props", "known_prop", "known_props", "val", "set_val", "vals", "known_val", "known_vals", "val_type"],
+      "tier": "intermediate",
+      "dependsOn": ["api-machine", "typed-properties", "typed-vals"],
+      "indexTerms": ["data", "set_data", "prop", "props", "val", "set_val", "extended state"],
+      "teachingNote": "Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-hooks",
+      "surface": "api",
+      "title": "Registering hooks from JavaScript (API)",
+      "units": ["set_hook", "remove_hook", "hook", "hook_action", "hook_global_action", "hook_any_action", "hook_standard_transition", "hook_main_transition", "hook_forced_transition", "hook_any_transition", "hook_entry", "hook_exit", "hook_after", "hook_after_any", "post_hook", "post_hook_action", "post_hook_global_action", "post_hook_any_action", "post_hook_standard_transition", "post_hook_main_transition", "post_hook_forced_transition", "post_hook_any_transition", "post_hook_entry", "post_hook_exit", "hook_pre_everything", "hook_everything", "hook_post_everything", "hook_pre_post_everything", "hook_registry", "hooks_on", "has_hook", "state_has_hooks"],
+      "tier": "intermediate",
+      "dependsOn": ["api-machine", "hooks"],
+      "indexTerms": ["hook", "post_hook", "hook_entry", "hook_exit", "hook_action", "remove_hook", "hook_registry", "callback"],
+      "teachingNote": "tut-api-hook-helpers shows a hook being attached but teaches only the result helpers (api-hook-helpers). Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-events",
+      "surface": "api",
+      "title": "Event listeners (API)",
+      "units": ["on", "once", "off"],
+      "tier": "intermediate",
+      "dependsOn": ["api-machine"],
+      "indexTerms": ["on", "once", "off", "event", "listener", "subscribe"],
+      "teachingNote": "Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-history",
+      "surface": "api",
+      "title": "Transition history (API)",
+      "units": ["history", "history_inclusive", "history_length", "set_history_length"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine"],
+      "indexTerms": ["history", "history_length", "past states"],
+      "teachingNote": "Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-timers",
+      "surface": "api",
+      "title": "State timeouts (API)",
+      "units": ["set_state_timeout", "clear_state_timeout", "state_timeout_for", "current_state_timeout", "auto_set_state_timeout"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine", "timed-transitions"],
+      "indexTerms": ["timeout", "timer", "after", "set_state_timeout"],
+      "teachingNote": "Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-groups",
+      "surface": "api",
+      "title": "Group membership queries (API)",
+      "units": ["isIn", "groupsOf", "groups", "statesIn"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine", "groups"],
+      "indexTerms": ["group", "isIn", "groupsOf", "statesIn", "membership"],
+      "teachingNote": "Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-style",
+      "surface": "api",
+      "title": "Style, theme and layout readers (API)",
+      "units": ["graph_layout", "dot_preamble", "flow", "default_transition_config", "default_graph_config", "all_themes", "themes", "set_themes", "standard_state_style", "hooked_state_style", "start_state_style", "end_state_style", "terminal_state_style", "active_state_style", "resolve_state_config", "style_for"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine", "state-styling", "config-blocks"],
+      "indexTerms": ["style", "theme", "themes", "style_for", "graph_layout", "flow"],
+      "teachingNote": "Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-stochastic",
+      "surface": "api",
+      "title": "Probabilistic walks and stochastic runs (API)",
+      "units": ["start_state_weights", "sample_start_state", "probable_exits_for", "probabilistic_transition", "probabilistic_walk", "probabilistic_histo_walk", "stochastic_runs", "stochastic_summary", "rng_seed", "set_rng_seed", "STOCHASTIC_DEFAULT_RUNS", "STOCHASTIC_DEFAULT_MAX_STEPS", "list_shares"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine", "weighted-arrows"],
+      "indexTerms": ["stochastic", "random walk", "monte carlo", "probabilistic", "seed", "rng", "shares"],
+      "teachingNote": "tut-weighted-arrows describes the stochastic tooling in prose but names none of these functions. list_shares computes a targeted list's per-member shares. Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-serialization",
+      "surface": "api",
+      "title": "Serialization and instance identity (API)",
+      "units": ["serialize", "canonical", "instance_name", "creation_date", "creation_timestamp", "create_start_time"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine"],
+      "indexTerms": ["serialize", "save", "restore", "canonical", "instance name", "timestamp"],
+      "teachingNote": "deserialize lives in api-machine (it is a factory). Listed in MIGRATING-5-to-6.md's method-to-function table; no help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-replay",
+      "surface": "api",
+      "title": "Stimulus tapes and replay (API)",
+      "units": ["replay", "ReplayResult", "ReplayStep", "parse_tape", "serialize_tape", "ReplayError", "ReplayErrorKind", "SUPPORTED_TAPE_VERSION", "Stimulus", "TapeHeader", "StimulusTape"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine"],
+      "indexTerms": ["replay", "tape", "stimulus", "jsonl", "record", "reproduce"],
+      "teachingNote": "Library side of `fsl run` (cli-run). No help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-fence",
+      "surface": "api",
+      "title": "Markdown fence info parsing (API)",
+      "units": ["fsl_fence_lang", "parse_fence_info", "FencePart", "FenceImageFormat", "FenceDimensionUnit", "FenceDimension", "FenceDescriptor"],
+      "tier": "advanced",
+      "dependsOn": ["api-machine"],
+      "indexTerms": ["fence", "markdown", "code fence", "info string"],
+      "teachingNote": "No help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-errors",
+      "surface": "api",
+      "title": "Errors (API)",
+      "units": ["JssmError"],
+      "tier": "intermediate",
+      "dependsOn": ["api-machine"],
+      "indexTerms": ["error", "JssmError", "exception", "throw"],
+      "teachingNote": "The error class thrown by compile/parse and by invalid operations. No help page yet (reported uncovered)."
+    },
+    {
+      "id": "api-internal",
+      "surface": "api",
+      "title": "Internal API plumbing",
+      "units": ["membership_distance", "name_bind_prop_and_state"],
+      "tier": "exclude",
+      "exclude": { "reason": "internal", "forbidInTutorial": false, "note": "membership_distance is @internal in source: it measures group-nesting distance over a compiled group registry passed as a parameter (callers pass the machine's private m._group_registry). jssm_viz and machine/groups import it from jssm_compiler.js directly; the jssm entry re-export serves no documented consumer. name_bind_prop_and_state is documented in source as an internal method not meant for external use (it builds the JSON [property, state] composite key for the hook lookup map)." },
+      "dependsOn": [],
+      "indexTerms": []
     },
 
     {
@@ -389,7 +583,7 @@
       "id": "viz-config",
       "surface": "viz",
       "title": "Render configuration",
-      "units": ["configure", "VizRenderOpts", "RenderGroups", "tonal_provider", "TonalIcon", "TonalSvgIcon", "TonalIconNode", "TonalRenderOptions", "TonalStateContent", "VizRenderProvider", "VizRenderContext", "VizLayoutOverrides"],
+      "units": ["configure", "VizEngine", "VizRenderOpts", "RenderGroups", "tonal_provider", "TonalIcon", "TonalSvgIcon", "TonalIconNode", "TonalRenderOptions", "TonalStateContent", "VizRenderProvider", "VizRenderContext", "VizLayoutOverrides"],
       "tier": "intermediate",
       "dependsOn": ["viz-render"],
       "indexTerms": ["configure", "render options", "groups"]
@@ -404,12 +598,22 @@
       "indexTerms": ["version", "build time"]
     },
     {
+      "id": "viz-svg-mapping",
+      "surface": "viz",
+      "title": "Mapping rendered SVG back to states",
+      "units": ["state_svg_label_texts"],
+      "tier": "advanced",
+      "dependsOn": ["viz-render", "groups"],
+      "indexTerms": ["svg", "label text", "highlight", "recolor", "node lookup"],
+      "teachingNote": "Returns each state's exact rendered SVG <text> (display text plus group chips) for tools that highlight or recolor a rendered diagram. No help page yet (reported uncovered)."
+    },
+    {
       "id": "viz-internal",
       "surface": "viz",
-      "title": "Internal viz test hooks",
-      "units": ["_test"],
+      "title": "Internal viz helpers",
+      "units": ["_test", "slug_for"],
       "tier": "exclude",
-      "exclude": { "reason": "internal", "forbidInTutorial": false, "note": "@internal test-only access to private viz helpers." },
+      "exclude": { "reason": "internal", "forbidInTutorial": false, "note": "@internal: _test is test-only access to private viz helpers; slug_for is the dot generator's node-id slugger, exported so jssm's own <fsl-viz> can map SVG <title>s back to states." },
       "dependsOn": [],
       "indexTerms": []
     },
@@ -516,6 +720,36 @@
       "dependsOn": ["cli-dispatcher"],
       "indexTerms": ["system prompt", "llms.txt", "export prompt"]
     },
+    {
+      "id": "cli-interchange",
+      "surface": "cli",
+      "title": "fsl import / fsl export (format interchange)",
+      "units": ["sub:import", "sub:export"],
+      "tier": "intermediate",
+      "dependsOn": ["cli-dispatcher"],
+      "indexTerms": ["import", "export", "mermaid", "scxml", "xstate", "json", "interchange", "convert"],
+      "teachingNote": "Convert between FSL and other state-machine formats (json and mermaid implemented; the rest report unsupported). No help page yet (reported uncovered)."
+    },
+    {
+      "id": "cli-codegen",
+      "surface": "cli",
+      "title": "fsl codegen",
+      "units": ["sub:codegen"],
+      "tier": "advanced",
+      "dependsOn": ["cli-dispatcher"],
+      "indexTerms": ["codegen", "code generation", "typescript", "javascript", "native"],
+      "teachingNote": "Generates executable host source (native:typescript, native:javascript). No help page yet (reported uncovered)."
+    },
+    {
+      "id": "cli-run",
+      "surface": "cli",
+      "title": "fsl run (replay a stimulus tape)",
+      "units": ["sub:run"],
+      "tier": "advanced",
+      "dependsOn": ["cli-dispatcher", "api-replay"],
+      "indexTerms": ["run", "replay", "tape", "jsonl", "stimulus"],
+      "teachingNote": "CLI front end for api-replay. No help page yet (reported uncovered)."
+    },
 
     {
       "id": "prompt-overview",
@@ -550,7 +784,7 @@
       "id": "wc-editor-suite",
       "surface": "webcomponent",
       "title": "FSL editor web-component suite",
-      "units": ["fsl-editor", "fsl-help", "fsl-toolbar", "fsl-footer", "fsl-actions", "fsl-data-inspector", "fsl-export", "fsl-history", "fsl-hook-log", "fsl-simulation", "fsl-docs"],
+      "units": ["fsl-editor", "fsl-help", "fsl-toolbar", "fsl-footer", "fsl-actions", "fsl-data-inspector", "fsl-export", "fsl-history", "fsl-hook-log", "fsl-simulation", "fsl-stochastic", "fsl-docs"],
       "tier": "advanced",
       "dependsOn": ["wc-viz"],
       "indexTerms": ["editor", "help panel", "docs", "toolbar", "footer", "inspector", "web component suite"],

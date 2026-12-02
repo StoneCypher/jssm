@@ -55,6 +55,9 @@ function exportedNames(src) {
   }
   const decl = /export\s+(?:async\s+)?(?:function|class|const|let|var|type|interface|enum)\s+([A-Za-z0-9_$]+)/g;
   while ((m = decl.exec(s))) names.add(m[1]);
+  // namespace re-export: `export * as ns from '…'` exports the single name `ns`
+  const ns = /export\s+\*\s+as\s+([A-Za-z0-9_$]+)/g;
+  while ((m = ns.exec(s))) names.add(m[1]);
   return [...names];
 }
 
@@ -72,21 +75,82 @@ function customElementTags(cem) {
   return [...tags].filter(t => /^[a-z][a-z0-9]*-[a-z0-9-]+$/.test(t));
 }
 
-/** CLI surface: namespaced ids for bins, subcommands, render targets, flags. */
-function cliUnits() {
-  const pkg  = JSON.parse(read(path.join(ROOT, 'package.json')));
-  const out  = new Set();
-  for (const b of Object.keys(pkg.bin || {})) out.add('bin:' + b);
+/**
+ * The package.json files that can declare CLI bins: the root package plus every
+ * workspace package. Workspace entries are read from the root `workspaces`
+ * field; a plain `dir` or a single trailing `dir/*` glob is supported (the
+ * only shapes this repo uses), and any other pattern throws rather than being
+ * silently skipped. In v6 the CLI ships from `packages/jssm-cli`,
+ * so the root package declares no `bin` at all.
+ *
+ * @param root repository root
+ * @returns absolute package.json paths that exist
+ * @throws Error on a workspaces pattern other than `dir` or `dir/*`
+ */
+function packageJsonFiles(root) {
+  const rootPj = path.join(root, 'package.json');
+  const files  = [rootPj];
+  const ws     = JSON.parse(read(rootPj)).workspaces;
+  const globs  = Array.isArray(ws) ? ws : ((ws && ws.packages) || []);
+  for (const g of globs) {
+    const dirs = [];
+    if (/^[^*?[{!]+\/\*$/.test(g)) {
+      const base = path.join(root, g.slice(0, -2));
+      if (fs.existsSync(base)) {
+        for (const e of fs.readdirSync(base, { withFileTypes: true })) {
+          if (e.isDirectory()) dirs.push(path.join(base, e.name));
+        }
+      }
+    } else if (/[*?[{!]/.test(g)) {
+      throw new Error(`unsupported workspaces pattern: ${g} (only \`dir\` or \`dir/*\` are understood)`);
+    } else {
+      dirs.push(path.join(root, g));
+    }
+    for (const d of dirs) {
+      const pj = path.join(d, 'package.json');
+      if (fs.existsSync(pj)) files.push(pj);
+    }
+  }
+  return files;
+}
 
-  const subDir = path.join(TS, 'cli', 'subcommands');
+/**
+ * The bin names one package declares. A string `bin` is installed under the
+ * package's unscoped name, as npm does (`@scope/foo` -> `foo`).
+ *
+ * @param pkg parsed package.json
+ */
+function binNames(pkg) {
+  if (typeof pkg.bin === 'string') return pkg.name ? [pkg.name.replace(/^@[^/]+\//, '')] : [];
+  return Object.keys(pkg.bin || {});
+}
+
+/**
+ * CLI surface: namespaced ids for bins, subcommands, render targets, flags.
+ *
+ * Bins come from the root and workspace package.json files (see
+ * {@link packageJsonFiles}). A subcommand is a `subcommands/<name>/`
+ * directory carrying a `plugin.ts` entry; sibling directories without one
+ * (e.g. `interchange/`, `typegen/`) are shared libraries, not invocable verbs.
+ *
+ * @param root repository root (defaults to this repo)
+ * @param ts   TypeScript source root holding `cli/` (defaults to `<root>/src/ts`)
+ */
+function cliUnits(root = ROOT, ts = path.join(root, 'src', 'ts')) {
+  const out = new Set();
+  for (const pj of packageJsonFiles(root)) {
+    for (const b of binNames(JSON.parse(read(pj)))) out.add('bin:' + b);
+  }
+
+  const subDir = path.join(ts, 'cli', 'subcommands');
   for (const e of fs.readdirSync(subDir, { withFileTypes: true })) {
-    if (e.isDirectory()) out.add('sub:' + e.name);
+    if (e.isDirectory() && fs.existsSync(path.join(subDir, e.name, 'plugin.ts'))) out.add('sub:' + e.name);
   }
   const targetDir = path.join(subDir, 'render', 'targets');
   for (const f of fs.readdirSync(targetDir)) {
     if (f.endsWith('.ts')) out.add('target:' + path.basename(f, '.ts'));
   }
-  const disp = read(path.join(TS, 'cli', 'dispatcher.ts'));
+  const disp = read(path.join(ts, 'cli', 'dispatcher.ts'));
   const grab = (label, varName) => {
     const m = new RegExp(varName + '\\s*=\\s*new Set\\(\\[([^\\]]*)\\]').exec(disp);
     if (!m) return;
@@ -133,7 +197,7 @@ function surfaceUniverse(surface) {
 
 const SURFACES = ['language', 'api', 'viz', 'editor', 'webcomponent', 'cli', 'llm-prompt'];
 
-module.exports = { surfaceUniverse, exportedNames, SURFACES };
+module.exports = { surfaceUniverse, exportedNames, cliUnits, SURFACES };
 
 if (require.main === module) {
   const out = {};

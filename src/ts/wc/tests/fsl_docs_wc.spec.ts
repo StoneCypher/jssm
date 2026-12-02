@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll } from 'vitest';
 import { FslDocs } from '../fsl_docs_wc.js';
+import { DOCS_FEATURES, DOCS_PAGES } from '../generated/fsl_docs_content.js';
 
 beforeAll(() => { if (!customElements.get('fsl-docs')) { customElements.define('fsl-docs', FslDocs); } });
 
@@ -51,6 +52,25 @@ describe('<fsl-docs>', () => {
     input.value = 'transition'; input.dispatchEvent(new Event('input'));
     await el.updateComplete;
     expect(qa(el, '.nav li').length).toBeGreaterThan(0);
+    el.remove();
+  });
+
+  it('ships only page-backed features, so Index and Search render no unlinked rows', async () => {
+    const taught = new Set(DOCS_PAGES.flatMap(p => p.teaches));
+    expect(DOCS_FEATURES.every(f => taught.has(f.id))).toBe(true);
+
+    const el = await mount();
+    q(el, '[data-section="index"]').click(); await el.updateComplete;
+    expect(qa(el, '.nav li').length).toBeGreaterThan(0);
+    expect(qa(el, '.nav li > span').length).toBe(0);
+    q(el, '.crumb a').click(); await el.updateComplete;
+
+    q(el, '[data-section="search"]').click(); await el.updateComplete;
+    const input = q(el, '.search-input') as HTMLInputElement;
+    input.value = 'on'; input.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+    expect(qa(el, '.nav li').length).toBeGreaterThan(0);
+    expect(qa(el, '.nav li > span').length).toBe(0);
     el.remove();
   });
 

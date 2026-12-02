@@ -19,4 +19,14 @@ describe('build_help_content', () => {
     expect(t).not.toHaveProperty('units');                // trimmed
     expect(t!.title.length).toBeGreaterThan(0);
   });
+
+  it('emits only features some page teaches (page-less features stay out of <fsl-docs>)', () => {
+    const { pages, features } = buildHelpContent(
+      path.join(root, 'src', 'help'),
+      path.join(root, 'src', 'data', 'teaching-surface.json'),
+    );
+    const taught = new Set(pages.flatMap(p => p.teaches));
+    expect(features.length).toBeGreaterThan(0);
+    for (const f of features) { expect(taught.has(f.id)).toBe(true); }
+  });
 });

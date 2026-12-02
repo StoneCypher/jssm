@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Design + implementation — all 7 surfaces partitioned & check-verified (254 units / 52 features); surfaces 2–7 v5-provisional pending [jssm#822](https://github.com/StoneCypher/jssm/issues/822) |
+| **Status** | Design + implementation — all 7 surfaces partitioned & check-verified. Originally 254 units / 52 features against v5; re-enumerated against v6 in [jssm#1009](https://github.com/StoneCypher/jssm/issues/1009) (504 units / 77 features, see §10). Broader v6 surface re-confirmation tracked in [jssm#822](https://github.com/StoneCypher/jssm/issues/822) |
 | **Branch** | `docs_26-06-27_help-sidebar-grammar-ref` |
 | **Date** | 2026-06-27 |
 | **Related** | `notes/fsl-grammar-reference.md`; #817 / #818 (proof corpus + grammar pinning); #650 (FSL spec extraction); `v6_breaking_changes.json` |
@@ -41,6 +41,14 @@ Six top-level sections, each with sub-pages. Crucially they are **not** all the 
 The `kind` field is what keeps checks honest: the coverage checker walks only `authored`
 sections with `gatesCoverage: true`. About-FSM is authored but ungated. Index/Search are
 generated, so they can never go stale.
+
+**Deviation (2026-12-02, jssm#1009):** the shipped `<fsl-docs>` Index/Search emit only
+manifest features that some page `teaches:` (`src/buildjs/build_help_content.cjs`), not
+every non-excluded manifest feature. Once v6 classification added features with no help
+page yet, those would render as dead (unlinked) Index rows and, because Search lists
+features ahead of pages under a shared result cap, crowd page hits out of Search. Page-less
+features stay visible in the checker's report-only "uncovered" list instead; each one
+enters the Index automatically when a page starts teaching it.
 
 ## 3. Surface model
 
@@ -264,18 +272,23 @@ Tooling under `src/scripts/teaching_surface/`:
   llm-prompt (exported system-prompt headings).
 - `check_partition.cjs` — check #1 across every surface.
 
-Manifest `src/data/teaching-surface.json`, partition **OK across all surfaces**:
+Manifest `src/data/teaching-surface.json`, partition **OK across all surfaces**.
+Counts as re-enumerated against v6 in jssm#1009 (2026-12-02; the original v5 census was
+254 units / 52 features):
 
 | surface | units | features |
 |---|---|---|
-| language | 167 | 28 |
-| api | 36 | 6 |
-| viz | 14 | 5 |
+| language | 193 | 30 |
+| api | 232 | 24 |
+| viz | 26 | 6 |
 | editor | 9 | 3 |
-| webcomponent | 5 | 4 |
-| cli | 17 | 4 |
+| webcomponent | 17 | 5 |
+| cli | 21 | 7 |
 | llm-prompt | 6 | 2 |
-| **total** | **254** | **52** |
+| **total** | **504** | **77** |
+
+22 of those features have no teaching page yet and are listed by the checker's
+report-only "uncovered" output.
 
 WC finding: the deprecated `jssm-*` synonyms are absent from `custom-elements.json` (runtime-aliased
 only), so the CEM ground truth itself confirms they are not first-class — they never enter the partition.
