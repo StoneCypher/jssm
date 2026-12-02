@@ -214,6 +214,9 @@ function vc(col: string): string {
  *  @internal
  */
 function doublequote(txt: string): string {
+  // fast path: nearly every value (shape, color, empty, plain labels) has
+  // neither character, and two global-regex replaces cost ~200ns per call
+  if (!txt.includes('\\') && !txt.includes('"')) { return txt; }
   return txt.replace(/\\/g, String.raw`\\`).replace(/"/g, String.raw`\"`);
 }
 
@@ -989,16 +992,31 @@ function states_to_edges_string<T>(u_jssm: jssm.Machine<T>, l_states: string[], 
     return `${node_of(s, state_index)}->${node_of(ex, state_index)} [${cf(s, ex)}${labelInline}${edgeInline}${layout.edge ? `;${layout.edge(tr)}` : ''}];`;
   };
 
+  // Group every edge by (from, to) once, in list_edges (= edge id) order, so
+  // each pair lookup below is O(1) instead of an O(out-degree) edges_between
+  // scan — that scan made hub/dense renders quadratic in out-degree.  Order
+  // within a pair matches edges_between, which filters the from-state's
+  // outbound ids (pushed in ascending edge-id order).
+  const by_pair = new Map<string, Map<string, Array<JssmTransition<string, T>>>>();
+  for (const tr of u_jssm.list_edges()) {
+    let to_map = by_pair.get(tr.from);
+    if (to_map === undefined) { to_map = new Map(); by_pair.set(tr.from, to_map); }
+    const bucket = to_map.get(tr.to);
+    if (bucket === undefined) { to_map.set(tr.to, [tr]); } else { bucket.push(tr); }
+  }
+  const NONE: Array<JssmTransition<string, T>> = [];
+  const between = (f: string, t: string): Array<JssmTransition<string, T>> => by_pair.get(f)?.get(t) ?? NONE;
+
   return l_states.map((s) =>
 
     u_jssm.list_exits(s).map((ex) => {
 
       if (strike.has(`${s}|${ex}`)) { return ''; }
 
-      const forward = u_jssm.edges_between(s, ex);
+      const forward = between(s, ex);
       if (forward.length === 0) { return ''; }   // belt-and-suspenders; list_exits should always have a corresponding transition
 
-      const reverse = (s === ex) ? [] : u_jssm.edges_between(ex, s);
+      const reverse = (s === ex) ? [] : between(ex, s);
 
       // Bidirectional merge stays the default for the common case: exactly one
       // edge each way between two distinct states draws as a single `dir=both`

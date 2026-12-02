@@ -888,49 +888,31 @@ const build_adjacency = (graph: VerificationGraph): Map<StateName, StateName[]> 
 
 
 /**
- *  One BFS discovery step for {@link bfs_find_path}: if `successor` has not
- *  been visited yet, mark it visited and add it to the next frontier with the
- *  witness path extended by one hop.  Mutates `visited` and `next_frontier` in
- *  place; already-visited states are left untouched.
- *  @param visited       - The set of already-discovered state ids (mutated).
- *  @param next_frontier - The frontier being built for the next BFS layer (mutated).
- *  @param successor     - The candidate successor state id.
- *  @param path          - The witness path that reached the current node (read-only).
- *  @see bfs_find_path
+ *  One BFS discovery step for {@link bfs_find_path}: if `successor` is new,
+ *  record `current` as its parent and enqueue it.  Parents (not per-node path
+ *  copies) keep the search O(V + E); the witness path is rebuilt only once,
+ *  for the node that satisfies the predicate.
+ *  @internal
  */
 const discover_frontier_node = (
-  visited       : Set<StateName>,
-  next_frontier : { id: StateName; path: StateName[] }[],
+  parent        : Map<StateName, StateName | null>,
+  next_frontier : StateName[],
   successor     : StateName,
-  path          : ReadonlyArray<StateName>
+  current       : StateName
 ): void => {
-  if (visited.has(successor)) { return; }
-  visited.add(successor);
-  next_frontier.push({ id: successor, path: [...path, successor] });
+  if (parent.has(successor)) { return; }
+  parent.set(successor, current);
+  next_frontier.push(successor);
 };
 
 
 
 /**
- *  Search a graph for a node satisfying `predicate` reachable from any start
- *  state, by breadth-first exploration, returning the **shortest** witness path
- *  (start → … → satisfying node) — or `undefined` when no reachable node
- *  satisfies it.
- *
- *  BFS yields the shortest counterexample, the most useful failing tape (§17).
- *  Finite and terminating on any graph: each node is enqueued at most once.
- *  Start states with no declared node still seed the frontier (the search stays
- *  total over slightly-malformed fixtures rather than throwing).  Pure.
- *  @param graph     - The verification graph to search.
- *  @param predicate - Tested against the *node object* for each id reached; the
- *                     id is paired with its declared node, or a bare `{ id }`
- *                     stand-in when the id has no declared node.
- *  @returns The shortest path to a satisfying node, or `undefined` if none.
- *  @example
- *  ```typescript
- *  bfs_find_path(graph, node => node_has_label(node, 'error'));
- *  // ['Green', 'Crashed']  — or undefined if no error node is reachable
- *  ```
+ *  Breadth-first search of a {@link VerificationGraph} from its start states
+ *  for the first node (in BFS level order) satisfying `predicate`.
+ *  @returns The path of node ids from a start state to the first match,
+ *  inclusive, or `undefined` if no reachable node matches.
+ *  @internal
  */
 const bfs_find_path = (
   graph     : VerificationGraph,
@@ -945,35 +927,35 @@ const bfs_find_path = (
   const node_for = (id: StateName): VerificationNode =>
     node_by_id.get(id) ?? { id };
 
-  const visited = new Set<StateName>();
+  const parent = new Map<StateName, StateName | null>();   // doubles as the visited set
 
-  // Each pending item carries the frontier node's id and the path that reached
-  // it, so the witness is reconstructed without ever indexing an array.
-  let frontier: { id: StateName; path: StateName[] }[] = [];
+  let frontier: StateName[] = [];
 
   for (const start of graph.start_states) {
-    if (visited.has(start)) {
+    if (parent.has(start)) {
     	continue;
     }
 
-    visited.add(start);
-    frontier.push({ id: start, path: [start] });
+    parent.set(start, null);
+    frontier.push(start);
   }
 
   while (frontier.length > 0) {
 
-    const next_frontier: { id: StateName; path: StateName[] }[] = [];
+    const next_frontier: StateName[] = [];
 
-    for (const item of frontier) {
+    for (const id of frontier) {
 
-      if (predicate(node_for(item.id))) {
-        return item.path;
+      if (predicate(node_for(id))) {
+        const path: StateName[] = [];
+        for (let cursor: StateName | null = id; cursor !== null; cursor = parent.get(cursor) ?? null) { path.push(cursor); }
+        return path.reverse();
       }
 
-      const successors = adjacency.get(item.id) ?? [];
+      const successors = adjacency.get(id) ?? [];
 
       for (const successor of successors) {
-        discover_frontier_node(visited, next_frontier, successor, item.path);
+        discover_frontier_node(parent, next_frontier, successor, id);
       }
 
     }

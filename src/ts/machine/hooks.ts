@@ -370,6 +370,7 @@ export function set_hook<mDT>(m: Machine<mDT>, HookDesc: HookDescription<mDT>): 
   // after construction; invalidate it so styling stays correct when a hook is
   // added after a style has already been computed and memoized.
   m._static_state_config_cache.clear();
+  m._hooked_states_cache = undefined;
 
   // fire the registration event for inspector tools (#638)
   fire(m, 'hook-registration', { description: HookDesc });
@@ -579,6 +580,7 @@ export function remove_hook<mDT>(m: Machine<mDT>, HookDesc: HookDescription<mDT>
     // See set_hook: the hooked-state styling layer depends on which states
     // carry hooks, so removing one can change a state's composed style.
     m._static_state_config_cache.clear();
+    m._hooked_states_cache = undefined;
     fire(m, 'hook-removal', { description: HookDesc });
   }
 
@@ -1586,7 +1588,21 @@ export function state_has_hooks<mDT>(m: Machine<mDT>, state: StateType): boolean
       && !m._has_post_hooks
       && (m._state_hooks.size === 0)
       && (m._group_hooks.size === 0)) { return false; }
-  return hook_registry(m).some(e => entry_touches_state(e, state));
+  // The set of state names any registry entry touches, built once from the
+  // same registry and memoized until the next set_hook / remove_hook.  Same
+  // predicate as `hook_registry(m).some(e => entry_touches_state(e, state))`
+  // without rebuilding the O(hooks) registry on every call.
+  let touched: Set<StateType> | undefined = m._hooked_states_cache;
+  if (touched === undefined) {
+    touched = new Set();
+    for (const e of hook_registry(m)) {
+      const t: HookTarget = e.target;
+      if (t.scope === 'state')     { touched.add(t.state); }
+      else if (t.scope === 'edge') { touched.add(t.from); touched.add(t.to); }
+    }
+    m._hooked_states_cache = touched;
+  }
+  return touched.has(state);
 }
 
 

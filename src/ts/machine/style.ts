@@ -746,6 +746,27 @@ function individual_state_config<mDT>(m: Machine<mDT>, state: StateType): JssmSt
 
 
 
+
+/**
+ *  In-place twin of merge_state_config for compose_state_config's private
+ *  accumulator: writes `over`'s own enumerable keys whose value is defined
+ *  onto `acc` and returns it.  Equivalent there -- the accumulator starts as a
+ *  fresh {} and never escapes until composition ends, and assigning in place
+ *  yields the same key order a spread-then-assign copy does -- without
+ *  allocating a copy and an Object.entries array per layer.
+ *  @internal
+ */
+function fold_state_config(acc: JssmStateConfig, over: JssmStateConfig): JssmStateConfig {
+  if ((over === undefined) || (over === null)) { Object.entries(over); }   // same TypeError merge_state_config threw
+  for (const key in over) {
+    if (!Object.prototype.hasOwnProperty.call(over, key)) { continue; }
+    const value = over[key];
+    if (value !== undefined) { acc[key] = value; }
+  }
+  return acc;
+}
+
+
 /********
  *
  *  Folds the static tiers 1–5 of the unified config cascade for a state, plus
@@ -789,58 +810,58 @@ function compose_state_config<mDT>(m: Machine<mDT>, state: StateType, active: bo
   let acc: JssmStateConfig = {};
 
   // tier 1 — theme defaults (base, then selected themes)
-  acc = merge_state_config(acc, base_theme.state);
+  acc = fold_state_config(acc, base_theme.state);
   for (const theme of themes) {
-    if (theme.state) { acc = merge_state_config(acc, theme.state); }
+    if (theme.state) { acc = fold_state_config(acc, theme.state); }
   }
 
   // tier 2 — default_state_config (implicit root over all states)
-  acc = merge_state_config(acc, m._state_style);
+  acc = fold_state_config(acc, m._state_style);
 
   // tier 2.5 — hooked-state styling, applied when the state carries any
   // observational or boundary hook.  Sits above the root default and below
   // the per-kind/group/per-state tiers, preserving the historical layer
   // order the pre-cascade `style_for` used.  See {@link state_has_hooks}.
   if (state_has_hooks(m, state)) {
-    acc = merge_state_config(acc, base_theme.hooked);
-    for (const theme of themes) { if (theme.hooked) { acc = merge_state_config(acc, theme.hooked); } }
-    acc = merge_state_config(acc, m._hooked_state_style);
+    acc = fold_state_config(acc, base_theme.hooked);
+    for (const theme of themes) { if (theme.hooked) { acc = fold_state_config(acc, theme.hooked); } }
+    acc = fold_state_config(acc, m._hooked_state_style);
   }
 
   // tier 3 — static per-kind defaults, selected by structural kind
   if (state_is_terminal(m, state)) {
-    acc = merge_state_config(acc, base_theme.terminal);
-    for (const theme of themes) { if (theme.terminal) { acc = merge_state_config(acc, theme.terminal); } }
-    acc = merge_state_config(acc, m._terminal_state_style);
+    acc = fold_state_config(acc, base_theme.terminal);
+    for (const theme of themes) { if (theme.terminal) { acc = fold_state_config(acc, theme.terminal); } }
+    acc = fold_state_config(acc, m._terminal_state_style);
   }
 
   if (is_start_state(m, state)) {
-    acc = merge_state_config(acc, base_theme.start);
-    for (const theme of themes) { if (theme.start) { acc = merge_state_config(acc, theme.start); } }
-    acc = merge_state_config(acc, m._start_state_style);
+    acc = fold_state_config(acc, base_theme.start);
+    for (const theme of themes) { if (theme.start) { acc = fold_state_config(acc, theme.start); } }
+    acc = fold_state_config(acc, m._start_state_style);
   }
 
   if (is_end_state(m, state)) {
-    acc = merge_state_config(acc, base_theme.end);
-    for (const theme of themes) { if (theme.end) { acc = merge_state_config(acc, theme.end); } }
-    acc = merge_state_config(acc, m._end_state_style);
+    acc = fold_state_config(acc, base_theme.end);
+    for (const theme of themes) { if (theme.end) { acc = fold_state_config(acc, theme.end); } }
+    acc = fold_state_config(acc, m._end_state_style);
   }
 
   // tier 3 (active kind) — active-state THEME layers, below per-state so a
   // per-state block still wins (preserving the historical layer order).
   if (active) {
-    acc = merge_state_config(acc, base_theme.active);
-    for (const theme of themes) { if (theme.active) { acc = merge_state_config(acc, theme.active); } }
+    acc = fold_state_config(acc, base_theme.active);
+    for (const theme of themes) { if (theme.active) { acc = fold_state_config(acc, theme.active); } }
   }
 
   // tier 4 — group metadata, outer→inner (inner / nearest group wins)
   for (const group_name of groups_by_depth(m, state)) {
     const group_cfg: JssmStateConfig | undefined = m._group_metadata.get(group_name);
-    if (group_cfg !== undefined) { acc = merge_state_config(acc, group_cfg); }
+    if (group_cfg !== undefined) { acc = fold_state_config(acc, group_cfg); }
   }
 
   // tier 5 — per-state `state foo : { … }`
-  acc = merge_state_config(acc, individual_state_config(m, state));
+  acc = fold_state_config(acc, individual_state_config(m, state));
 
   return acc;
 

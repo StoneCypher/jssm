@@ -242,10 +242,15 @@ export function data_ref<mDT>(m: Machine<mDT>): mDT {
 
 export function prop<mDT>(m: Machine<mDT>, name: string): any {
 
-  const bound_name = name_bind_prop_and_state(name, state(m));
+  // name_bind_prop_and_state's type checks (and their exact errors) still
+  // apply; past them, the (state, property) index answers the same question
+  // as probing _state_properties with the serialized composite key
+  const cur: string = state(m);
+  if ((typeof name !== 'string') || (typeof cur !== 'string')) { name_bind_prop_and_state(name, cur); }
 
-  if (m._state_properties.has(bound_name)) {
-    return m._state_properties.get(bound_name);
+  const by_state: Map<string, any> | undefined = m._state_property_index.get(name);
+  if ((by_state !== undefined) && by_state.has(cur)) {
+    return by_state.get(cur);
 
   }
   return m._default_properties.has(name) ? m._default_properties.get(name) : undefined;
@@ -283,10 +288,15 @@ export function prop<mDT>(m: Machine<mDT>, name: string): any {
 
 export function strict_prop<mDT>(m: Machine<mDT>, name: string): any {
 
-  const bound_name = name_bind_prop_and_state(name, state(m));
+  // name_bind_prop_and_state's type checks (and their exact errors) still
+  // apply; past them, the (state, property) index answers the same question
+  // as probing _state_properties with the serialized composite key
+  const cur: string = state(m);
+  if ((typeof name !== 'string') || (typeof cur !== 'string')) { name_bind_prop_and_state(name, cur); }
 
-  if (m._state_properties.has(bound_name)) {
-    return m._state_properties.get(bound_name);
+  const by_state: Map<string, any> | undefined = m._state_property_index.get(name);
+  if ((by_state !== undefined) && by_state.has(cur)) {
+    return by_state.get(cur);
 
   }
   if (m._default_properties.has(name)) {

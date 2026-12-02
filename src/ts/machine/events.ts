@@ -265,8 +265,13 @@ export function fire_one<mDT, Ev extends JssmEventName>(
 
   // filter check
   if (entry.filter !== undefined) {
-    for (const [k, v] of Object.entries(entry.filter)) {
-      if (v !== (detail as any)[k]) { return; }
+    // own enumerable string keys, in Object.entries order, read at fire time
+    // (so a caller mutating its filter object is still honoured) -- without
+    // allocating an entries array of [k, v] pairs on every fire
+    const filter = entry.filter as Record<string, unknown>;
+    for (const k in filter) {
+      if (!Object.prototype.hasOwnProperty.call(filter, k)) { continue; }
+      if (filter[k] !== (detail as any)[k]) { return; }
     }
   }
 

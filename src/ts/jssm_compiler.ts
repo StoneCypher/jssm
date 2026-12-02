@@ -619,6 +619,49 @@ function membership_distance(
 
 
 
+/*********
+ *
+ *  Every state's {@link membership_distance} from `group`, computed in ONE
+ *  breadth-first pass instead of one BFS per state.  Level order is the same
+ *  as membership_distance's (a group dequeued at hop `h` contributes its
+ *  direct states at `h + 1`; groups are marked visited on enqueue), and a
+ *  state keeps the FIRST distance it is assigned — the smallest — so
+ *  `result.get(s) === membership_distance(registry, s, group)` for every
+ *  transitive member `s`.
+ *
+ *  @internal
+ */
+
+function membership_distances(registry: JssmGroupRegistry, group: string): Map<string, number> {
+
+  const dist    : Map<string, number> = new Map();
+  const visited : Set<string>         = new Set([group]);
+  let   frontier: Array<string>       = [group];
+  let   hops    : number              = 0;
+
+  while (frontier.length > 0) {
+    const next: Array<string> = [];
+    for (const g of frontier) {
+      const members = registry.get(g) ?? [];
+      for (const member of members) {
+        if (member.kind === 'state') {
+          if (!dist.has(member.name)) { dist.set(member.name, hops + 1); }
+        } else if (!visited.has(member.name)) {
+          visited.add(member.name);
+          next.push(member.name);
+        }
+      }
+    }
+    frontier = next;
+    hops    += 1;
+  }
+
+  return dist;
+
+}
+
+
+
 
 
 /**
@@ -640,7 +683,7 @@ type EdgeDeclMeta = {
 // whole life, taxing every dispatch-path `.kind`/`.to`/`.forced_only` load.
 // WeakMap keys are per-compile edge objects, so entries cannot leak across
 // compiles and are collected with the edges.
-const edge_decl_meta: WeakMap<object, EdgeDeclMeta> = new WeakMap();
+type EdgeDeclMetaTable = Map<object, EdgeDeclMeta>;   // compile-local: created per compile() call, dropped with it
 
 
 
@@ -696,7 +739,8 @@ const edge_decl_meta: WeakMap<object, EdgeDeclMeta> = new WeakMap();
 
 function resolve_transition_conflicts<StateType, mDT>(
   edges: Array<JssmTransition<StateType, mDT>>,
-  has_group_sources: boolean = true
+  has_group_sources: boolean = true,
+  edge_decl_meta: EdgeDeclMetaTable = new Map()
 ): Array<JssmTransition<StateType, mDT>> {
 
   if (!has_group_sources) { return edges; }
@@ -882,6 +926,7 @@ function resolve_group_refs<StateType, mDT>(
 ): JssmParseTree<StateType, mDT> {
 
   const memo: Map<string, string[]> = new Map();
+  const distance_memo: Map<string, Map<string, number>> = new Map();
 
   const require_resolvable = (name: string): void => {
     if (!registry.has(name)) {
@@ -933,13 +978,15 @@ function resolve_group_refs<StateType, mDT>(
     if (is_group_ref(node.from)) {
       const group_name: string = node.from.name;
       require_resolvable(group_name);
+      let distances: Map<string, number> | undefined = distance_memo.get(group_name);
+      if (distances === undefined) { distances = membership_distances(registry, group_name); distance_memo.set(group_name, distances); }
       for (const member of transitive_members(registry, group_name, memo)) {
         resolved.push({
           ...node,
           from           : member as unknown as StateType,
           __decl_id      : this_decl,
           __source_group : group_name,
-          __specificity  : membership_distance(registry, member, group_name)
+          __specificity  : distances.get(member) ?? Infinity
         });
       }
     } else if (registry.size === 0) {
@@ -1205,7 +1252,7 @@ function compile_rule_handle_transition<StateType, mDT>(rule: JssmCompileSeStart
  *
  */
 
-function compile_rule_handler<StateType, mDT>(rule: JssmCompileSeStart<StateType, mDT>): JssmCompileRule<StateType> {
+function compile_rule_handler<StateType, mDT>(rule: JssmCompileSeStart<StateType, mDT>, edge_decl_meta: EdgeDeclMetaTable): JssmCompileRule<StateType> {
 
   if (rule.key === 'transition') {
     const edges: Array<JssmTransition<StateType, mDT>> = compile_rule_handle_transition(rule);
@@ -1632,13 +1679,19 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
   validate_group_members(group_registry);
   const resolved_tree: JssmParseTree<StateType, mDT> = resolve_group_refs(tree, group_registry);
 
+  // Per-compile side table for conflict-arbitration metadata (see
+  // EdgeDeclMeta).  A plain Map scoped to this call replaces the former
+  // module-level WeakMap: entries still never touch the edge objects and
+  // still die with the compile, without WeakMap's ephemeron cost.
+  const edge_decl_meta: EdgeDeclMetaTable = new Map();
+
   // Accumulate by in-place push, not `results[agg_as].concat(val)`: concat
   // recopies and reallocates the whole bucket per rule, which made this loop
   // O(n^2) over edge-heavy machines — two-thirds of construct() self-time
   // (#700).  Array-valued rules spread one level, matching concat's behavior.
   for (const tr of resolved_tree) {
 
-    const rule   : JssmCompileRule<StateType> = compile_rule_handler(tr),
+    const rule   : JssmCompileRule<StateType> = compile_rule_handler(tr, edge_decl_meta),
           val    : any                        = rule.val,                  // TODO FIXME no any
           bucket : any                        = results[rule.agg_as];
 
@@ -1691,7 +1744,7 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
   // for the same (source_state, action) by depth-specificity before any
   // further processing (the runtime would otherwise reject the duplicates).
   const assembled_transitions: JssmTransitions<StateType, mDT> =
-    resolve_transition_conflicts(results['transition'], group_registry.size > 0);
+    resolve_transition_conflicts(results['transition'], group_registry.size > 0, edge_decl_meta);
 
   // A machine with no transitions cannot be constructed (and previously
   // crashed right here with a raw TypeError reading `[0].from`).  This is a
@@ -1836,6 +1889,9 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
   // which go out in a different datastructure
   // Registers one state block declaration as a state property binding, when
   // it is one; throws on a duplicate (state, property) pair.
+  // mirrors the names in result_cfg.state_property (only ever appended
+  // below) so the duplicate check is O(1) instead of a linear .some() scan
+  const bound_labels: Set<string> = new Set();
   const register_state_property = (sd: JssmStateDeclaration, decl: any): void => {  // TODO FIXME no any
 
     if (decl.key !== 'state_property') {
@@ -1844,7 +1900,7 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
 
     const label = name_bind_prop_and_state(decl.name, sd.state)
 
-    if (result_cfg.state_property.some(c => c.name === label) ) {
+    if (bound_labels.has(label)) {
       throw new JssmError(undefined,
         `A state may only bind a property once (${sd.state} re-binds ${decl.name})`,
         { source_location: nth_matching_loc(tree, (n) => n.key === 'state_declaration' && n.name === sd.state, 1) }
@@ -1853,6 +1909,7 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
     // property/state carry the unserialized pair so the constructor can
     // validate bindings without JSON.parse-ing label back apart (#734)
     result_cfg.state_property.push({ name: label, default_value: decl.value, property: decl.name, state: sd.state });
+    bound_labels.add(label);
 
   };
 

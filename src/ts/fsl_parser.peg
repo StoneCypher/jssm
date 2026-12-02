@@ -943,7 +943,7 @@ ArrowTarget
 
 ArrowDecoration
   = v:ArrowAfter        { return { _kind: 'after',  v: v }; }
-  / v:ActionLabel       { return { _kind: 'action', v: v, loc: location() }; }
+  / v:ActionLabel       { return { _kind: 'action', v: v, loc: options.locations ? location() : undefined }; }
   / v:ArrowProbability  { return { _kind: 'prob',   v: v }; }
   / v:ArrowDesc         { return { _kind: 'desc',   v: v }; }
 

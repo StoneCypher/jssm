@@ -130,14 +130,17 @@ export function probable_exits_for<mDT>(m: Machine<mDT>, whichState: StateType):
   // lookup_transition_for.  wstate.to is non-empty only when at least one
   // outbound edge exists, and every outbound edge creates the from-side
   // mapping at construction — so emg is defined whenever the loop runs.
-  const emg: Map<StateType, number> = m._edge_map.get(whichState);
+  // _edge_map's per-state map holds exactly wstate.to's targets, inserted in
+  // the same first-seen order (both are written on a pair's first sighting in
+  // the constructor), each mapped to its first-declared edge -- so walking its
+  // values visits the same edges in the same order as looking each wstate.to
+  // entry up, without hashing every target name.
+  const emg: Map<StateType, number> | undefined = m._edge_map.get(whichState);
+  const exit_ids: Iterable<number> = (emg === undefined) ? [] : emg.values();
 
-  for (const ws of wstate.to) {
+  for (const edge_id of exit_ids) {
 
-    // wstate.to is built from the same edge set _edge_map indexes, so the
-    // per-target get cannot miss; the guard mirrors the old defensive
-    // .filter(Boolean) and is equally unreachable.
-    const edge: JssmTransition<StateType, mDT> = m._edges[ emg.get(ws) ];
+    const edge: JssmTransition<StateType, mDT> = m._edges[ edge_id ];
     /* v8 ignore next */
     if (!edge) { continue; }
 
@@ -209,6 +212,63 @@ function assert_selectable_exit_pool<mDT>(m: Machine<mDT>, whichState: StateType
 
 
 
+
+
+/**
+ *  A state's memoized exit pool: the candidate exits (exactly as
+ *  probable_exits_for returns them), their running weight sums -- accumulated
+ *  in the same order with the same expression as weighted_rand_select, so the
+ *  sums are bit-identical and a draw over them picks the same edge for the same
+ *  RNG value -- and lazily-built per-exit edge labels.
+ *  @internal
+ */
+type ExitPool<mDT> = {
+  exits : Array<JssmTransition<StateType, mDT>>,
+  cum   : Array<number>,
+  keys  : Array<string | undefined> | undefined
+};
+
+/**
+ *  Fetch, building and memoizing on first use, the exit pool for a state.
+ *  Throws exactly where the unmemoized path threw (probable_exits_for for an
+ *  unknown state, assert_selectable_exit_pool for an all-zero pool); nothing
+ *  is memoized on a throw.
+ *  @internal
+ */
+function exit_pool_for<mDT>(m: Machine<mDT>, whichState: StateType, memo: Map<StateType, ExitPool<mDT>>): ExitPool<mDT> {
+  let pool = memo.get(whichState);
+  if (pool === undefined) {
+    const exits = probable_exits_for(m, whichState);
+    assert_selectable_exit_pool(m, whichState, exits);
+    const cum: Array<number> = [];
+    let sum = 0;
+    for (const e of exits) {
+      const p = e.probability, s = e.share;
+      sum += ((p === undefined) ? 1 : p) * ((s === undefined) ? 1 : s);
+      cum.push(sum);
+    }
+    pool = { exits, cum, keys: undefined };
+    memo.set(whichState, pool);
+  }
+  return pool;
+}
+
+/**
+ *  Draw one exit index from a pool with weighted_rand_select's rule (the first
+ *  index whose running sum exceeds rng() * total, else the last) without
+ *  re-summing the weights.  An empty pool throws weighted_rand_select's
+ *  TypeError before drawing, leaving the RNG stream untouched, as before.
+ *  @internal
+ */
+function select_exit_index<mDT>(pool: ExitPool<mDT>, rng: () => number): number {
+  const cum = pool.cum, n = cum.length;
+  if (n === 0) { throw new TypeError('options must be a non-empty array of objects'); }
+  const rnd = rng() * cum[n - 1];
+  let i = 0;
+  // eslint-disable-next-line unicorn/no-negated-comparison -- `!(a > b)` is not `a <= b` when a weight is NaN; this keeps the original selection exactly
+  while ((i < n - 1) && !(cum[i] > rnd)) { ++i; }
+  return i;
+}
 
 /**
  * Take a single random transition from the current state, weighted by
@@ -301,33 +361,30 @@ function stochastic_one_walk<mDT>(
   m         : Machine<mDT>,
   start     : StateType,
   max_steps : number,
-  exit_memo : Map<StateType, Array<JssmTransition<StateType, mDT>>>
+  exit_memo : Map<StateType, ExitPool<mDT>>
 ): JssmStochasticRun {
 
   const states : Array<string> = [start];
   const edges  : Array<string> = [];
 
-  let cur   : StateType = start;
-  let exits = exit_memo.get(cur);
-  if (exits === undefined) {
-    exits = probable_exits_for(m, cur);
-    assert_selectable_exit_pool(m, cur, exits);
-    exit_memo.set(cur, exits);
-  }
-  let terminated: boolean = exits.length === 0;
+  let cur  : StateType     = start;
+  let pool : ExitPool<mDT> = exit_pool_for(m, cur, exit_memo);
+  let terminated: boolean = pool.exits.length === 0;
 
   for (let step = 0; step < max_steps && !terminated; step++) {
-    const selected = weighted_rand_select(exits, undefined, m._rng);
-    edges.push(`${cur}→${selected.to}`);
+    const i        = select_exit_index(pool, m._rng);
+    const selected = pool.exits[i];
+    // the edge label is a pure function of (cur, i): build it once per pool
+    // slot so every traversal reuses one already-hashed string
+    let keys = pool.keys;
+    if (keys === undefined) { keys = []; pool.keys = keys; }
+    let key = keys[i];
+    if (key === undefined) { key = `${cur}→${selected.to}`; keys[i] = key; }
+    edges.push(key);
     cur = selected.to;
     states.push(cur);
-    exits = exit_memo.get(cur);
-    if (exits === undefined) {
-      exits = probable_exits_for(m, cur);
-      assert_selectable_exit_pool(m, cur, exits);
-      exit_memo.set(cur, exits);
-    }
-    terminated = exits.length === 0;
+    pool = exit_pool_for(m, cur, exit_memo);
+    terminated = pool.exits.length === 0;
   }
 
   return { states, edges, length: states.length - 1, terminated };
@@ -378,7 +435,7 @@ export function* stochastic_runs<mDT>(m: Machine<mDT>, opts: JssmStochasticOptio
   const fixed_start   : StateType = state(m);
 
   // one probable-exits memo for the whole run set; see stochastic_one_walk
-  const exit_memo: Map<StateType, Array<JssmTransition<StateType, mDT>>> = new Map();
+  const exit_memo: Map<StateType, ExitPool<mDT>> = new Map();
 
   for (let i = 0; i < runs; i++) {
     yield stochastic_one_walk(m, weighted_start ? sample_start_state(m) : fixed_start, max_steps, exit_memo);

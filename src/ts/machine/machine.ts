@@ -337,6 +337,9 @@ class Machine<mDT> {
   _property_keys       : Set<string>;
   _default_properties  : Map<string, any>;
   _state_properties    : Map<string, any>;
+  // property -> state -> value: the same bindings as _state_properties, keyed
+  // so prop() needn't JSON.stringify a composite key on every read
+  _state_property_index : Map<string, Map<StateType, any>>;
   _required_properties : Set<string>;
 
   // property name -> first state that bound it, in first-binding order;
@@ -382,6 +385,7 @@ class Machine<mDT> {
   // dynamic `active_state` overlay (tier 6) is recomputed per call against the
   // current state, so this stays valid as the machine transitions.
   _static_state_config_cache : Map<StateType, JssmStateConfig>;
+  _hooked_states_cache : Set<StateType> | undefined;
 
   _state_labels : Map<string, string>;
 
@@ -620,6 +624,7 @@ class Machine<mDT> {
     this._property_keys                 = new Set();
     this._default_properties            = new Map();
     this._state_properties              = new Map();
+    this._state_property_index          = new Map();
     this._required_properties           = new Set();
     this._state_property_first_state    = new Map();
 
@@ -689,6 +694,7 @@ class Machine<mDT> {
     }
 
     this._static_state_config_cache = new Map();
+    this._hooked_states_cache = undefined;
 
     this._history_length                = history || 0;
     this._history                       = new circular_buffer(this._history_length);
@@ -759,7 +765,9 @@ class Machine<mDT> {
     // so a weighted fan-out may name the same target more than once.  The
     // nested Map+Set keeps the check O(1) per edge rather than an O(out-degree)
     // scan (which made construction O(V*E) on dense graphs).  #673
-    const seen_edges: Map<StateType, Map<StateType, Set<string>>> = new Map();
+    // action slots already claimed on a (from, to) pair, materialized only once
+    // a pair is seen a second time (parallel edges are rare; see below)
+    const repeat_pair_slots: Map<number, Set<string>> = new Map();
 
     // complete.includes was an O(|complete|) array scan per newly-created
     // state — O(V·C) overall; one Set turns it into O(V)
@@ -787,18 +795,23 @@ class Machine<mDT> {
         new_state(this, cursor_to);
       }
 
+      // numeric endpoint ids.  intern() rather than id_of(): idempotent, and
+      // returns number (not number|undefined) since both endpoints were just
+      // created (and so interned) above if missing.
+      const from_id = this._state_interner.intern(tr.from);
+      const to_id   = this._state_interner.intern(tr.to);
+      const pair    = pair_key(from_id, to_id);
+
+      // _edge_id_by_pair gains a pair's entry on that pair's first edge (below,
+      // first-declared wins), so its absence here means "first edge on this
+      // (from, to) pair" -- the same fact the old per-edge seen_edges
+      // Map<from, Map<to, Set>> recorded, without allocating a Set per edge.
+      const first_on_pair: boolean = !this._edge_id_by_pair.has(pair);
+
       // record (from -> to) adjacency once per distinct target, even when
       // several edges connect the pair, so the `to`/`from` arrays stay sets of
       // state names.  #673
-      let to_slots: Map<StateType, Set<string>> | undefined = seen_edges.get(tr.from);
-      if (to_slots === undefined) {
-        to_slots = new Map();
-        seen_edges.set(tr.from, to_slots);
-      }
-      let slots: Set<string> | undefined = to_slots.get(tr.to);
-      if (slots === undefined) {
-        slots = new Set();
-        to_slots.set(tr.to, slots);
+      if (first_on_pair) {
         cursor_from.to.push(tr.to);
         cursor_to.from.push(tr.from);
       }
@@ -810,14 +823,27 @@ class Machine<mDT> {
       // slot — its action name, or '' for the one plain action-less edge —
       // and a repeated slot throws.  Distinct actions between the same pair
       // coexist (#325/#531).
+      // The first edge on a pair can't collide with anything; only a repeated
+      // pair needs its claimed slots, built on its second sighting from the
+      // pair's one earlier edge and kept for any later ones.
       const edge_exempt: boolean = (!tr.action) && ((tr.probability !== undefined) || (tr.share !== undefined));
-      if (!edge_exempt) {
-        const slot: string = tr.action || '';
-        if (slots.has(slot)) {
-          throw new JssmError(this, `already has ${JSON.stringify(tr.from)} to ${JSON.stringify(tr.to)}`
-            + (tr.action ? ` on action ${JSON.stringify(tr.action)}` : ''));
+      if (!first_on_pair) {
+        let slots: Set<string> | undefined = repeat_pair_slots.get(pair);
+        if (slots === undefined) {
+          slots = new Set();
+          const first: JssmTransition<StateType, mDT> = this._edges[ this._edge_id_by_pair.get(pair) ];
+          const first_exempt: boolean = (!first.action) && ((first.probability !== undefined) || (first.share !== undefined));
+          if (!first_exempt) { slots.add(first.action || ''); }
+          repeat_pair_slots.set(pair, slots);
         }
-        slots.add(slot);
+        if (!edge_exempt) {
+          const slot: string = tr.action || '';
+          if (slots.has(slot)) {
+            throw new JssmError(this, `already has ${JSON.stringify(tr.from)} to ${JSON.stringify(tr.to)}`
+              + (tr.action ? ` on action ${JSON.stringify(tr.action)}` : ''));
+          }
+          slots.add(slot);
+        }
       }
 
       // add the edge; note its id
@@ -848,19 +874,14 @@ class Machine<mDT> {
       // first-declared wins: when several edges share a (from, to) pair (parallel
       // action edges, #325), lookup_transition_for resolves to the first one
       // declared, so it agrees with edges_between(...)[0].
-      if (!from_mapping.has(tr.to)) {
+      if (first_on_pair) {
         from_mapping.set(tr.to, thisEdgeId);
       }
 
-      // numeric mirror of the (from, to) endpoint mapping.  intern() rather
-      // than id_of(): idempotent, and returns number (not number|undefined)
-      // since both endpoints were just created above if missing.
-      const from_id = this._state_interner.intern(tr.from);
-      const to_id   = this._state_interner.intern(tr.to);
-      // first-declared wins (see _edge_map above): the transition fast-path that
-      // reads this index resolves parallel (from, to) pairs to the first edge.
-      const pair = pair_key(from_id, to_id);
-      if (!this._edge_id_by_pair.has(pair)) {
+      // numeric mirror of the (from, to) endpoint mapping; first-declared wins
+      // (see _edge_map above): the transition fast-path that reads this index
+      // resolves parallel (from, to) pairs to the first edge.
+      if (first_on_pair) {
         this._edge_id_by_pair.set(pair, thisEdgeId);
       }
       this._edge_to_ids[thisEdgeId] = to_id;
@@ -1019,6 +1040,39 @@ class Machine<mDT> {
 
         if (!(this._state_property_first_state.has(j_property))) {
           this._state_property_first_state.set(j_property, j_state);
+        }
+
+        // Index the binding by (state, property) exactly when prop() can reach
+        // it: prop(name) probes JSON.stringify([name, state]), so a binding is
+        // reachable iff its key is that serialization of two strings.  The
+        // compiler's own fields are tried first (one stringify, no parse); a
+        // hand-built key they don't reproduce is decoded from the key itself.
+        // Last write wins, matching _state_properties.set above.
+        let idx_property: unknown = sp.property,
+            idx_state   : unknown = sp.state;
+        if ( !( (typeof idx_property === 'string') && (typeof idx_state === 'string')
+             && (JSON.stringify([idx_property, idx_state]) === sp.name) ) ) {
+          idx_property = undefined;
+          idx_state    = undefined;
+          try {
+            const decoded: unknown = JSON.parse(sp.name);
+            if ( Array.isArray(decoded) && (decoded.length === 2)
+              && (typeof decoded[0] === 'string') && (typeof decoded[1] === 'string')
+              && (JSON.stringify(decoded) === sp.name) ) {
+              idx_property = decoded[0];
+              idx_state    = decoded[1];
+            }
+          } catch {
+            // not JSON: no prop() call can produce this key
+          }
+        }
+        if ((typeof idx_property === 'string') && (typeof idx_state === 'string')) {
+          let by_state: Map<StateType, any> | undefined = this._state_property_index.get(idx_property);
+          if (by_state === undefined) {
+            by_state = new Map();
+            this._state_property_index.set(idx_property, by_state);
+          }
+          by_state.set(idx_state, sp.default_value);
         }
 
       }

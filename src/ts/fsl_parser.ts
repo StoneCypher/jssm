@@ -1608,7 +1608,7 @@ function peg$parse(input, options) {
             error(`The bareword "${bad}" starts with a digit, which is not allowed in an unquoted name; quote it ("${bad}")`);
           },
       peg$c1373 = function(v) { return { _kind: 'after',  v: v }; },
-      peg$c1374 = function(v) { return { _kind: 'action', v: v, loc: location() }; },
+      peg$c1374 = function(v) { return { _kind: 'action', v: v, loc: options.locations ? location() : undefined }; },
       peg$c1375 = function(v) { return { _kind: 'prob',   v: v }; },
       peg$c1376 = function(v) { return { _kind: 'desc',   v: v }; },
       peg$c1377 = function(d) { return d; },
