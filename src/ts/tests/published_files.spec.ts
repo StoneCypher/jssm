@@ -4,7 +4,7 @@
  *  Trace tests for the published package surface (fsl#611): every entry in
  *  package.json's `files` allowlist must exist on disk and be non-empty after
  *  a full build, so a release can never silently ship without one of the
- *  obscure builds (deno dist, cdn singles, d.cts twins, the migration doc).
+ *  obscure entries (the compat bundle, the grammar, the migration docs).
  *
  *  The ci-lite legs deliberately clean dist/ and rebuild only the wc/cm6/cli
  *  bundles, so this suite self-skips unless the core bundle is present —
@@ -75,6 +75,49 @@ describe.skipIf(!full_dist_present)('published files trace (full dist only)', ()
   test('the main package declares no browser or bin entry — those moved to their own packages', () => {
     expect(pkg.browser).toBeUndefined();   // -> jssm-iife
     expect(pkg.bin).toBeUndefined();       // -> jssm-cli
+  });
+
+});
+
+
+
+/** Collects every string leaf of an `exports` value. */
+function export_targets(v: unknown): string[] {
+  if (typeof v === 'string') { return [v]; }
+  if (v && typeof v === 'object') { return Object.values(v).flatMap(export_targets); }
+  return [];
+}
+
+
+
+/*******
+ *
+ *  Inverse trace (StoneCypher/jssm#921): 6.0 stopped shipping the dist/deno
+ *  build, a byte-identical copy of dist/jssm.es6.mjs.  Nothing in `files` or
+ *  in the `exports` map may name a dist/deno path, so it cannot quietly come
+ *  back.  This reads package.json only, so it runs without a build.
+ *
+ */
+
+describe('the dist/deno build is not published', () => {
+
+  // matches a dist/deno file path or the bare directory entry
+  const deno_path = /(?:^|\/)dist\/deno(?:\/|$)/;
+
+  test('the guard pattern matches both file and directory forms', () => {
+    expect(deno_path.test('dist/deno/jssm.js')).toBe(true);
+    expect(deno_path.test('dist/deno')).toBe(true);
+    expect(deno_path.test('dist/denormalized.js')).toBe(false);
+  });
+
+  test('no files entry names a dist/deno path', () => {
+    const hits = (pkg.files as string[]).filter(f => deno_path.test(f.replace(/^\.\//, '')));
+    expect(hits).toEqual([]);
+  });
+
+  test('no exports target names a dist/deno path', () => {
+    const hits = export_targets(pkg.exports).filter(t => deno_path.test(t.replace(/^\.\//, '')));
+    expect(hits).toEqual([]);
   });
 
 });

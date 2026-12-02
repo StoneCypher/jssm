@@ -16,10 +16,11 @@
  * footers throughout its HTML, so it is compared by file count, not content.
  *
  * **Excluded entirely** — generated docs whose content varies independent of the
- * build pipeline, so byte-parity is meaningless for them:
- *   - `README.md` + `dist/deno/README.md`: (`make_deno` seeds the deno copy
- *     early so the publish-manifest trace can see it; `make_readme` refreshes
- *     it at the end.) `make_readme` bakes in
+ * build pipeline, so byte-parity is meaningless for them.  These exclusions are
+ * defensive: the manifest walks only `dist/**`, the root declarations and
+ * `custom-elements.json`, so no current artifact matches them.  They stay so a
+ * generated README or CHANGELOG copied into `dist/` can never break parity:
+ *   - `README.md`: `make_readme` bakes in
  *     `new Date().toLocaleString()` AND the **stochastic** suite's coverage % —
  *     stochastic tests hit random code paths, so the % varies run-to-run.
  *   - `CHANGELOG.md` + `CHANGELOG.long.md`: `better_git_changelog` embeds the
@@ -64,8 +65,9 @@ const ROOT_OTHER = ['custom-elements.json'];
  * Artifacts excluded from parity — generated docs whose content varies
  * independent of the build (README: wall-clock + stochastic coverage;
  * CHANGELOG: global git tag list). Matched against the repo-relative path.
+ * Defensive: no artifact the manifest currently walks matches this.
  */
-const EXCLUDED = /(?:^|\/)README\.md$|^CHANGELOG(\.long)?\.md$/;
+const EXCLUDED = /(?:^|\/)README\.md$|(?:^|\/)CHANGELOG(?:\.long)?\.md$/;
 
 /**
  * Extract the `build_time` epoch digits from version source/compiled text.

@@ -305,7 +305,7 @@ delegate to `act`, and its removal is a later breaking change tracked as
 
 Each entry below is one record of `v6_breaking_changes.json`.  Two are
 language-level and affect FSL source; one affects the web components; one is
-this document's subject; one is packaging.
+this document's subject; two are packaging.
 
 ### Default jssm import is bare functions, not the Machine class
 
@@ -530,3 +530,39 @@ Before and after, for script-tag consumers:
 The global is still named `jssm`, and it carries the class entry alongside
 the functions — `jssm.Machine` is there — because a global has no subpaths
 to split them across.
+
+### The dist/deno build is no longer shipped
+
+**Status:** landed.  Issue: StoneCypher/jssm#921.  The main `jssm` package no
+longer carries `dist/deno/`: neither `dist/deno/jssm.js` nor its `.d.ts`
+copies nor its README copy.  That `jssm.js` was a byte-identical copy of
+`dist/jssm.es6.mjs`, and the directory cost about 1.0 MB unpacked.  Its
+only destination, deno.land/x, ingested `dist/deno/` from release tags,
+5.71.1 through 5.163.4, and is now read-only, accepting no new modules or
+versions, while modern Deno reads npm packages directly.
+
+**Breaks:** Anything that reached a `dist/deno/` path inside the `jssm` npm
+package: a file-path or bundler-alias deep import of `dist/deno/jssm.js`, or
+a CDN URL such as `https://cdn.jsdelivr.net/npm/jssm@5/dist/deno/jssm.js`
+once its version is bumped to 6.  Pins on deno.land/x are unaffected: that
+registry is immutable, so existing pins keep resolving, frozen at whatever
+version they name.  The last version published there is 5.163.4.
+
+**Migration:** In Deno, import the package through an `npm:` specifier (or
+map `"jssm": "npm:jssm@6"` in `deno.json`).  In a bundler or Node, import
+`jssm`.  A CDN URL can point at `dist/jssm.es6.mjs`, the bundle
+`dist/deno/jssm.js` duplicated byte for byte.
+
+```typescript
+// 5.x
+import { sm } from "https://cdn.jsdelivr.net/npm/jssm@5/dist/deno/jssm.js";
+
+// 6.0, in Deno
+import { sm } from "npm:jssm@6";
+
+// 6.0, from the CDN
+import { sm } from "https://cdn.jsdelivr.net/npm/jssm@6/dist/jssm.es6.mjs";
+```
+
+Code that used the 5.x `Machine` class imports from `jssm/compat` instead
+(see *Default jssm import is bare functions, not the Machine class* above).
