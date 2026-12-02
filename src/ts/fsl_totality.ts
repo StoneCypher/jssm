@@ -448,7 +448,19 @@ function microstep_cascade<N>(
 
   validate_graph(graph);
 
-  const adjacency: Map<N, N[]> = build_adjacency(graph);
+  return cascade_on(build_adjacency(graph), start, bound);
+
+}
+
+
+
+/**
+ *  {@link microstep_cascade}'s walk over an already-validated, already-built
+ *  adjacency, so callers cascading from many starts (analyze_termination)
+ *  validate and index the graph once instead of once per start.
+ *  @internal
+ */
+function cascade_on<N>(adjacency: Map<N, N[]>, start: N, bound: number): CascadeResult<N> {
 
   if (!adjacency.has(start)) {
     throw new Error(`fsl_totality: start node ${String(start)} is not in the graph`);
@@ -551,10 +563,38 @@ function analyze_termination<N>(
     return { terminates: false, reason: 'cyclic', cycle: cycle_result.cycle };
   }
 
+  // find_cycle validated the graph and proved it acyclic, so every cascade
+  // follows first-successor links to a sink without revisiting.  A cascade
+  // from v takes dist(v) steps to its sink and reports 'unbounded' iff some
+  // step count k in [0, dist(v)) has k >= bound — i.e. dist(v) - 1 >= bound —
+  // so dist is memoized once over the first-successor forest (O(V + E))
+  // instead of re-validating, re-indexing and re-walking per start node
+  // (which was O(V * (V + E))).  The first failing node's cascade is then
+  // produced by the real walker, so the returned object is unchanged.
+  const adjacency: Map<N, N[]> = build_adjacency(graph);
+  const dist     : Map<N, number> = new Map<N, number>();
+  const chain    : N[] = [];
+
   for (const node of graph.nodes) {
-    const cascade: CascadeResult<N> = microstep_cascade(graph, node, bound);
-    if (!cascade.terminates) {
-      return { terminates: false, reason: 'unsettled', start: node, cascade };
+
+    if (bound < 0) { return { terminates: false, reason: 'unsettled', start: node, cascade: cascade_on(adjacency, node, bound) }; }   // cascade_on throws, as before
+
+    let cursor: N = node;
+    while (!dist.has(cursor)) {
+      const succs: N[] = adjacency.get(cursor);
+      if (succs.length === 0) {
+        dist.set(cursor, 0);     // a sink: ends the walk, since dist now has cursor
+      } else {
+        chain.push(cursor);
+        cursor = succs[0];
+      }
+    }
+    let d: number = dist.get(cursor);
+    while (chain.length > 0) { d += 1; dist.set(chain.pop(), d); }
+
+    const steps_to_sink: number = dist.get(node);
+    if (steps_to_sink >= 1 && (steps_to_sink - 1) >= bound) {
+      return { terminates: false, reason: 'unsettled', start: node, cascade: cascade_on(adjacency, node, bound) };
     }
   }
 

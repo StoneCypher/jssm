@@ -1194,7 +1194,10 @@ export function is_unenterable<mDT>(m: Machine<mDT>, whichState: StateType): boo
  *  @returns `true` if at least one state has no incoming transitions.
  */
 export function has_unenterables<mDT>(m: Machine<mDT>): boolean {
-  return states(m).some((x: StateType): boolean => is_unenterable(m, x));
+  // same predicate as is_unenterable over every state, in the same order,
+  // without copying the state list or re-fetching each record twice
+  for (const s of m._states.values()) { if ((s.from ?? []).length === 0) { return true; } }
+  return false;
 }
 
 
@@ -1226,7 +1229,10 @@ export function state_is_terminal<mDT>(m: Machine<mDT>, whichState: StateType): 
  *  @returns `true` if at least one state has no exits.
  */
 export function has_terminals<mDT>(m: Machine<mDT>): boolean {
-  return states(m).some((x): boolean => state_is_terminal(m, x));
+  // same predicate as state_is_terminal over every state, in the same order,
+  // without copying the state list or re-fetching each record twice
+  for (const s of m._states.values()) { if ((s.to ?? []).length === 0) { return true; } }
+  return false;
 }
 
 
@@ -1261,7 +1267,9 @@ export function state_is_complete<mDT>(m: Machine<mDT>, whichState: StateType): 
  *  @returns `true` if at least one state is complete.
  */
 export function has_completes<mDT>(m: Machine<mDT>): boolean {
-  return states(m).some((x): boolean => state_is_complete(m, x));
+  // same predicate as state_is_complete over every state, in the same order
+  for (const s of m._states.values()) { if (s.complete) { return true; } }
+  return false;
 }
 
 

@@ -17,7 +17,8 @@ import type { Machine } from './machine.js';
 
 import { JssmError } from '../jssm_error.js';
 
-import { transitive_members, membership_distance } from '../jssm_compiler.js';
+import type { JssmGroupRegistry } from '../jssm_types.js';
+import { transitive_members } from '../jssm_compiler.js';
 
 import { state } from './query.js';
 
@@ -61,7 +62,10 @@ type StateType = string;
  */
 
 export function isIn<mDT>(m: Machine<mDT>, groupName: string): boolean {
-  return groupsOf(m, state(m)).has(groupName);
+  // read the membership set directly: groupsOf's defensive copy is for
+  // callers that keep the Set, and a bare .has() never escapes it
+  const containing: Set<string> | undefined = m._state_to_groups.get(state(m));
+  return (containing !== undefined) && containing.has(groupName);
 }
 
 
@@ -205,16 +209,76 @@ export function statesIn<mDT>(m: Machine<mDT>, groupName: string): Array<StateTy
  *
  */
 
+/** A registry's membership split for depth queries: direct state members as a
+ *  Set, sub-group references in declaration order, and each group's position
+ *  in declaration order. @internal */
+type GroupShape = {
+  direct : Map<string, Set<string>>,
+  subs   : Map<string, string[]>,
+  order  : Map<string, number>
+};
+
+// Keyed by the registry object itself: a machine's registry is fixed after
+// construction, and a WeakMap needs no machine field or invalidation.
+const group_shapes: WeakMap<JssmGroupRegistry, GroupShape> = new WeakMap();
+
+function group_shape(registry: JssmGroupRegistry): GroupShape {
+  let shape: GroupShape | undefined = group_shapes.get(registry);
+  if (shape === undefined) {
+    shape = { direct: new Map(), subs: new Map(), order: new Map() };
+    for (const [group, members] of registry) {
+      const direct: Set<string> = new Set(), subs: string[] = [];
+      for (const member of members) {
+        if (member.kind === 'state') { direct.add(member.name); } else { subs.push(member.name); }
+      }
+      shape.direct.set(group, direct);
+      shape.subs.set(group, subs);
+      shape.order.set(group, shape.order.size);
+    }
+    group_shapes.set(registry, shape);
+  }
+  return shape;
+}
+
+/** membership_distance over a GroupShape: the same level-by-level BFS from
+ *  `group`, answering "does this group list the state directly?" with a Set
+ *  probe instead of scanning every state member. @internal */
+function shape_distance(shape: GroupShape, state: StateType, group: string): number {
+  const visited: Set<string> = new Set([group]);
+  let frontier: string[] = [group];
+  let hops = 0;
+  while (frontier.length > 0) {
+    const next: string[] = [];
+    for (const g of frontier) {
+      if (shape.direct.get(g)?.has(state)) { return hops + 1; }
+      const subs = shape.subs.get(g) ?? [];
+      for (const sub of subs) {
+        // eslint-disable-next-line unicorn/prefer-continue -- a continue here trips no-break-in-nested-loop; the guard is one statement
+        if (!visited.has(sub)) { visited.add(sub); next.push(sub); }
+      }
+    }
+    frontier = next;
+    hops += 1;
+  }
+  return Infinity;
+}
+
 export function groups_by_depth<mDT>(m: Machine<mDT>, state: StateType): string[] {
 
   const containing: string[] = [ ...groupsOf(m, state) ];
 
   if (containing.length < 2) { return containing; }
 
+  // each group's depth is computed once up front rather than twice per
+  // comparison; the comparator's results are unchanged, so the order is too
+  const shape: GroupShape = group_shape(m._group_registry);
+  const depth: Map<string, number> = new Map();
+  for (const g of containing) { depth.set(g, shape_distance(shape, state, g)); }
+
   return containing.sort((ga: string, gb: string): number => {
 
-    const da: number = membership_distance(m._group_registry, state, ga),
-          db: number = membership_distance(m._group_registry, state, gb);
+    const da: number = depth.get(ga),
+          db: number = depth.get(gb);
 
     // Larger distance (more "outer") sorts earlier so it is applied first and
     // overridden by nearer groups.
