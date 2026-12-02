@@ -19,6 +19,14 @@ The `fsl-*` editor suite composes a full editing surface: `<fsl-editor>` (a Code
 </fsl-help>
 ```
 
+On a page with no build step, each part loads from one self-registering file, with no import map (only `<fsl-toolbar>`'s SVG export needs one, for the Graphviz engine — see `wc-viz`):
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/jssm-viz@6/dist/cdn/editor.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/jssm-viz@6/dist/cdn/widgets.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/jssm-viz@6/dist/cdn/docs.js"></script>
+```
+
 `<fsl-editor>` edits machines like:
 
 ```fsl {teaches: wc-editor-suite, run: true}

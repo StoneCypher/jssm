@@ -102,7 +102,9 @@ are two separate packages:
   `dist/jssm.iife.js` and which attaches the global `jssm`
 * the visualization layer — `jssm-viz`, which publishes **ES modules only**,
   including the ready-to-load CDN entries `dist/cdn/viz.js` (registers
-  `<fsl-viz>`) and `dist/cdn/instance.js` (registers `<fsl-instance>`)
+  `<fsl-viz>`), `dist/cdn/instance.js` (registers `<fsl-instance>`),
+  `dist/cdn/editor.js` (registers `<fsl-editor>`), `dist/cdn/widgets.js`
+  (registers the widget suite) and `dist/cdn/docs.js` (registers `<fsl-docs>`)
 
 So a no-tooling page mixes a classic tag for the machine global with a module
 tag for the drawing.  Loaded this way, nothing else is needed: esm.sh rewrites

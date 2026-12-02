@@ -15,6 +15,7 @@
     "./wc/widgets": "./dist/wc/widgets.js", "./wc/widgets/define": "./dist/wc/widgets.define.js",
     "./wc/docs": "./dist/wc/docs.js", "./wc/docs/define": "./dist/wc/docs.define.js",
     "./cdn/viz": "./dist/cdn/viz.js", "./cdn/instance": "./dist/cdn/instance.js",
+    "./cdn/editor": "./dist/cdn/editor.js", "./cdn/widgets": "./dist/cdn/widgets.js", "./cdn/docs": "./dist/cdn/docs.js",
     "./custom-elements.json": "./custom-elements.json"
   },
   "files": ["dist/", "custom-elements.json", "README.md"],
