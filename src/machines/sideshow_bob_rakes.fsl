@@ -23,19 +23,11 @@
 // 9 chosen (eight grumbles plus the one final escape), all identically
 // shaped except for the last.
 //
-// Investigated and rejected for the finale: jssm's relative-target ("cycle")
-// arrow-target syntax, `[a b c] 'x' -> +1;`. Against the installed jssm
-// (5.162.1) it DOES parse - fslValidate reports it clean - but it does not
-// compile into real edges. from() materializes the cycle target as a
-// literal state OBJECT ({key:'cycle',value:1}) rather than resolving it to
-// "the next state in the list," and any downstream API expecting a string
-// state name (state_is_terminal, which fsl-mcp's own fslExplain calls per
-// state) throws `JssmError: No such state [object Object]`. jssm's own repo
-// test suite (cycles.spec.ts) matches this exactly - it asserts the AST
-// shape and then leaves the runtime-edge behavior as a commented-out
-// `test.todo('cycle full parses')`. So: no elegant coda here. Rake 9 is
-// unrolled honestly, same as rakes 1 through 8, and this comment is the
-// receipt for why.
+// jssm's relative-target arrow syntax (a cycle, `[a b c] 'x' -> +1;`, or a
+// non-wrapping stripe, `+|1`) could generate the step-to-step edges, and
+// since StoneCypher/fsl#1933 it compiles them. It is still not used here:
+// the rakes are unrolled by hand on purpose, as above, because unrolling
+// IS the bit.
 
 machine_name     : "Sideshow Bob Steps on a Rake";
 machine_author   : "John Haugeland <stonecypher@gmail.com>";

@@ -50,13 +50,7 @@ const PARSE_SKIP: Map<string, string> = new Map([
     'aspirational syntax showcase: uses `${handler}` template placeholders, '
   + '`on_init`-family hook attributes, and inline node-characteristic blocks '
   + '(`{ enter: ... }`, `follow:`, `arc_label:`), none of which exist in the '
-  + 'current grammar; a header edit cannot make this parse' ],
-  [ 'extensive states of matter.fsl',
-    'uses the retired `(|-1|)` / `(|+1|)` relative-target spelling against a '
-  + 'named-group spread; the modern stripe/cycle targets (`+|1`, `+1`) parse '
-  + 'but do not yet compile (expansion is commented out in jssm_compiler.ts '
-  + 'makeTransition and remains a test.todo in cycles.spec.ts), so this '
-  + 'machine cannot be made to build without rewriting its transitions' ]
+  + 'current grammar; a header edit cannot make this parse' ]
 ]);
 
 

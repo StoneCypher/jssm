@@ -734,8 +734,8 @@ Definitions and a change link follow the tables.
   </tr>
   <tr>
     <th>Stripes</th>
-    <th>0</th>
-    <td>⌚</td>
+    <th>1</th>
+    <td>✅</td>
     <td>❌</td>
     <td>❌</td>
     <td>❌</td>
@@ -754,8 +754,8 @@ Definitions and a change link follow the tables.
   </tr>
   <tr>
     <th>Cycles</th>
-    <th>0</th>
-    <td>⌚</td>
+    <th>1</th>
+    <td>✅</td>
     <td>❌</td>
     <td>❌</td>
     <td>❌</td>

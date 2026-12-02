@@ -6,13 +6,17 @@ machine_license : MIT;
 fsl_version     : 5.0.0;
 graph_layout    : dot;
 
+// stated explicitly: otherwise the start state would be the source of the
+// first edge the stripe below happens to expand to
+start_states    : [Solid];
+
 // see also `extensive states of matter.jssm`
 
 
 
 // normal states of matter
 &BasicStates: ["Bose-Einstein condensate" Solid Liquid Gas Plasma "Quark gluon plasma"];
-(|-1|) <= 'Cool' &BasicStates 'Heat' => (|+1|);
+-|1 <= 'Cool' &BasicStates 'Heat' => +|1;
 
 Solid 'Sublimate' <-> 'Deposit' Gas;
 
@@ -34,15 +38,18 @@ Liquid 'Magnetic quench' <->  'Heat' "Magnetic spin glass";
 Liquid 'Rotary order'    <->  'Heat' "Plastic crystal" 'Fast quench' -> "Orientational glass" 'Heat' -> Liquid;
 Liquid 'Charge'          <->  'Heat' "Liquid crystal";
 
-[Solid Liquid] 'Covalent arrangement' <-> 'Heat' Copolymer;
+[Solid Liquid] 'Covalent arrangement' -> Copolymer 'Heat' -> Liquid;
 
-&BasicStates 'Pressure' <-~> 'Release' "Degenerate matter" 'Pressure' ~> Singularity;
+&BasicStates 'Pressure' ~> "Degenerate matter";
+"Degenerate matter" 'Release' -> Plasma;
+"Degenerate matter" 'Pressure' ~> Singularity;
 "Quark gluon plasma" 'Pressure' <-~> 'Release' "Quark liquid" 'Heat' -> Liquid;
 
-&BasicStates 'Accelerate' <-~> 'Slow' "Color-glass condensate";
+&BasicStates 'Accelerate' ~> "Color-glass condensate";
+"Color-glass condensate" 'Slow' -> "Quark gluon plasma";
 
 "Quark gluon plasma" 'Chiral condensation' -> "Fermionic condensate" 'Time' -> "Superfluid";
 
 Plasma 'Wire' <-> 'Expansion' "Tomonaga-Luttinger liquid";
 
-[Solid "Bose-Einstein condensate"] 'Low-energy ordering' <-~> 'Heat' "Time crystal";
+[Solid "Bose-Einstein condensate"] 'Low-energy ordering' ~> "Time crystal" 'Heat' -> Solid;
