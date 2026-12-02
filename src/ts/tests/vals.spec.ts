@@ -1,5 +1,6 @@
 
 import * as jssm from '../jssm';
+import { parse } from '../fsl_parser';
 
 
 
@@ -231,11 +232,189 @@ describe('val: val/property name collision (jssm#757)', () => {
 
 
 
+// jssm#759: the hint a non-string value gets when it equals a quoted enum member
+const escape_re = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+const hint_for  = (member: string, kind = 'number') =>
+  new RegExp(escape_re(` (a ${kind}; enum members are strings, so quote it ("${member}"))`));
+
+
+
 describe('val: numeric-looking enum members (jssm#759)', () => {
 
   test('an enum member that begins with a digit throws', () => {
     expect( () => jssm.from('val tier : enum(1, 2) default 1; a -> b;') )
       .toThrow(/must not begin with a digit/);
+  });
+
+  // the grammar parses an enum default as a string, like its members
+  test('a number-looking enum default is rejected with quoting advice', () => {
+    expect( () => jssm.from('val tier : enum("1", "2") default 1; a -> b;') )
+      .toThrow('The enum default "1" looks like a number, but enum members are strings; quote it ("1")');
+    expect( () => jssm.from('val tier : enum("1.5", "2") default -1.5 required; a -> b;') )
+      .toThrow(/enum default "-1\.5" looks like a number/);
+  });
+
+  test('a non-bareword enum default never falls back to a number', () => {
+    const msg_for = (src: string) => {
+      try { jssm.from(src); } catch (error) { return (error as Error).message; }
+      return 'no error';
+    };
+    expect( msg_for('val t : enum(Inf, x) default -Inf; a -> b;') )
+      .toBe('The enum default "-Inf" is not a valid bareword; quote it ("-Inf")');
+    expect( msg_for('val t : enum(Pi, x) default -Pi; a -> b;') ).toMatch(/"-Pi" is not a valid bareword; quote it \("-Pi"\)/);
+    expect( msg_for('val t : enum("∞", x) default ∞; a -> b;') ).toMatch(/"∞" is not a valid bareword; quote it \("∞"\)/);
+    expect( msg_for('val t : enum(x, y) default -∞; a -> b;') ).toMatch(/"-∞" is not a valid bareword/);
+    expect( msg_for('val t : enum(x, y) default -x; a -> b;') ).toMatch(/"-x" is not a valid bareword/);
+    expect( msg_for('val t : enum(x, y) default .5; a -> b;') ).toMatch(/"\.5" looks like a number/);
+    expect( msg_for('val t : enum(x, y) default -Infinity; a -> b;') ).toMatch(/"-Infinity" looks like a number/);
+  });
+
+  test('a digit-leading non-number enum default says it must not begin with a digit', () => {
+    expect( () => jssm.from('val t : enum(x, y) default 1abc; a -> b;') )
+      .toThrow('The enum default "1abc" must not begin with a digit; quote it ("1abc")');
+  });
+
+  test('a rejected enum default stops before a touching comment', () => {
+    expect( () => jssm.from('val t : enum(x, y) default 1/*x*/; a -> b;') ).toThrow(/quote it \("1"\)/);
+    expect( () => jssm.from('val t : enum(x, y) default 1// hi\n; a -> b;') ).toThrow(/quote it \("1"\)/);
+  });
+
+  test('a missing enum default names the enum default as expected', () => {
+    expect( () => jssm.from('val t : enum(x, y) default ; a -> b;') )
+      .toThrow('Expected enum default but ";" found.');
+  });
+
+  test('a rejected enum default is located at its token', () => {
+    const src = 'val t : enum(x, y) default -Inf; a -> b;';
+    let loc: any;
+    try { parse(src, {}); } catch (error) { loc = (error as any).location; }
+    expect( src.slice(loc.start.offset, loc.end.offset) ).toBe('-Inf');
+  });
+
+  test('a commented enum default still parses', () => {
+    expect( jssm.from('val t : enum(x, y) default /*c*/ y /*d*/; a -> b;').val('t') ).toBe('y');
+  });
+
+  test('a quoted numeric default matching a quoted member is accepted', () => {
+    const m = jssm.from('val tier : enum("1", "2") default "1"; a -> b;');
+    expect( m.val('tier') ).toBe('1');
+  });
+
+  test('a number-keyword enum default stays the member it is spelled as', () => {
+    expect( jssm.from('val t : enum(Pi, Tau) default Pi; a -> b;').val('t') ).toBe('Pi');
+    expect( jssm.from('val t : enum(e, E) default e; a -> b;').val('t') ).toBe('e');
+    expect( jssm.from('val t : enum(Inf, NegInf) default NegInf; a -> b;').val('t') ).toBe('NegInf');
+    expect( jssm.from('val t : enum(Epsilon, x) default Epsilon; a -> b;').val('t') ).toBe('Epsilon');
+  });
+
+  test('a boolean-keyword enum default stays the member it is spelled as', () => {
+    expect( jssm.from('val t : enum(true, false) default true; a -> b;').val('t') ).toBe('true');
+    expect( jssm.from('val t : enum("true", "false") default false; a -> b;').val('t') ).toBe('false');
+  });
+
+  test('an enum default outside the members still reports the plain mismatch', () => {
+    let msg = '';
+    try { jssm.from('val t : enum(Pi, Tau) default Phi; a -> b;'); } catch (error) { msg = (error as Error).message; }
+    expect( msg ).toBe('val "t" expects one of [Pi, Tau], got "Phi"');
+  });
+
+  test('set_val with a number matching a quoted member says members are strings', () => {
+    const m = jssm.from('val tier : enum("1", "2") default "1"; a -> b;');
+    expect( () => m.set_val('tier', 2) ).toThrow(hint_for('2'));
+  });
+
+  test('a construction-time number matching a quoted member gets the hint', () => {
+    expect( () => jssm.from('val tier : enum("1", "2") required; a -> b;', { vals: { tier: 1 } }) )
+      .toThrow(/expects one of \[1, 2\], got 1 \(a number; enum members are strings, so quote it \("1"\)\)$/);
+  });
+
+  test('a number equal to a differently-spelled member names that member', () => {
+    const m = jssm.from('val tier : enum("1.0", "1e3", "0x10", "x") default x; a -> b;');
+    expect( () => m.set_val('tier', 1) ).toThrow(hint_for('1.0'));
+    expect( () => m.set_val('tier', 1000) ).toThrow(hint_for('1e3'));
+    expect( () => m.set_val('tier', 16) ).toThrow(hint_for('0x10'));
+  });
+
+  test('an exactly-spelled member wins over an earlier numerically-equal one', () => {
+    const m = jssm.from('val tier : enum("1.0", "1") default "1"; a -> b;');
+    expect( () => m.set_val('tier', 1) ).toThrow(hint_for('1'));
+  });
+
+  test('a number keyword member gets the hint for its number', () => {
+    const m = jssm.from('val tier : enum(Infinity, x) default x; a -> b;');
+    expect( () => m.set_val('tier', Infinity) ).toThrow(hint_for('Infinity'));
+  });
+
+  test('negative zero matches a "0" member', () => {
+    const m = jssm.from('val tier : enum("0", "1") default "0"; a -> b;');
+    expect( () => m.set_val('tier', -0) ).toThrow(hint_for('0'));
+  });
+
+  test('an empty or blank member does not match zero', () => {
+    const m = jssm.from('val tier : enum("", " ", "x") default x; a -> b;');
+    expect( () => m.set_val('tier', 0) ).toThrow(/got 0 \(at /);
+  });
+
+  test('an enum default with no closing quote says so', () => {
+    expect( () => jssm.from('val t : enum(x, y) default "x; a -> b;') )
+      .toThrow(/The enum default "x has no closing quote; close it \("x"\)/);
+  });
+
+  test('an enum default string with a bad escape says so, not "no closing quote"', () => {
+    expect( () => jssm.from(String.raw`val t : enum(x, y) default "a\qb"; a -> b;`) )
+      .toThrow(/has an invalid or unfinished escape; valid escapes are/);
+    expect( () => jssm.from(String.raw`val t : enum(x, y) default "a\"; a -> b;`) )
+      .toThrow(/has an invalid or unfinished escape/);
+    // a valid escape in an unterminated string is still "no closing quote"
+    expect( () => jssm.from(String.raw`val t : enum(x, y) default "a\nb; a -> b;`) )
+      .toThrow(/has no closing quote/);
+  });
+
+  test('a single-quoted enum default keeps its spaces and escapes inner quotes', () => {
+    expect( () => jssm.from("val t : enum(x, y) default 'hello world'; a -> b;") )
+      .toThrow(/write "hello world"/);
+    expect( () => jssm.from("val t : enum(x, y) default 'a\"b'; a -> b;") )
+      .toThrow(/write "a\\"b"/);
+  });
+
+  test('a single-quoted enum default is told to use double quotes', () => {
+    expect( () => jssm.from("val t : enum(x, y) default 'x'; a -> b;") )
+      .toThrow(/The enum default 'x' uses single quotes, but FSL strings use double quotes; write "x"/);
+  });
+
+  test('a boolean matching a member gets the boolean hint', () => {
+    const m = jssm.from('val t : enum(true, false) default true; a -> b;');
+    expect( () => m.set_val('t', true) ).toThrow(hint_for('true', 'boolean'));
+  });
+
+  test('a bigint is rendered without crashing, and gets the hint on a match', () => {
+    const m = jssm.from('val tier : enum("1", "2") default "1"; a -> b;');
+    expect( () => m.set_val('tier', 2n) ).toThrow(hint_for('2', 'bigint'));
+    expect( () => m.set_val('tier', 2n) ).toThrow(/got 2n \(a bigint;/);
+    expect( () => m.set_val('tier', 3n) ).toThrow(/got 3n \(at /);
+  });
+
+  test('a number matching no member gets no quoting hint', () => {
+    const m = jssm.from('val tier : enum("1", "2") default "1"; a -> b;');
+    expect( () => m.set_val('tier', 3) ).toThrow(/expects one of \[1, 2\], got 3 \(at /);
+  });
+
+  test('a non-finite number is rendered as itself, not null', () => {
+    const m = jssm.from('val tier : enum("1", "2") default "1"; a -> b;');
+    expect( () => m.set_val('tier', NaN) ).toThrow(/got NaN \(at /);
+    expect( () => m.set_val('tier', Infinity) ).toThrow(/got Infinity \(at /);
+  });
+
+  test('a bigint is rendered without crashing for every val type', () => {
+    const m = jssm.from('val f : boolean default true; val s : string default "x"; val n : int default 1; a -> b;');
+    expect( () => m.set_val('f', 1n) ).toThrow(/expects boolean, got 1n \(at /);
+    expect( () => m.set_val('s', 1n) ).toThrow(/expects string, got 1n \(at /);
+    expect( () => m.set_val('n', 1n) ).toThrow(/expects an integer, got 1n \(at /);
+  });
+
+  test('a non-number mismatch keeps its JSON rendering', () => {
+    const m = jssm.from('val tier : enum("1", "2") default "1"; a -> b;');
+    expect( () => m.set_val('tier', '3') ).toThrow(/got "3" \(at /);
   });
 
 });

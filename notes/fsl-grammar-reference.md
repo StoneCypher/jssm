@@ -134,7 +134,16 @@ Implementation note: pegjs 0.10 cannot express `\p{}` classes, so
 semantic predicate.  `ValEnumMember` mirrors `Atom` with the same classes
 but its own bad-character set (the comma is the enum list's separator, not a
 bad character) and, since 6.0, also accepts a quoted `String`, so the "quote
-it" advice holds inside `enum(...)` as well.  A per-state `property : <name>`
+it" advice holds inside `enum(...)` as well.  An enum val's default is
+parsed only by `ValEnumDefault` (a `String` or a `ValEnumMember`), never by
+`ValVal` (the `ValVal` alternatives of `MachineVal` take `ValTypeScalar`,
+which excludes enum), so it is always a string like the members it must
+match: `enum(Pi, true) default Pi` is the string `"Pi"`, not 3.14159….  Any
+other default token (`1`, `.5`, `-Inf`, `∞`, `1abc`) is rejected whole, up
+to whitespace, `;` or `/`, with "quote it" advice.  A default that starts
+with a quote but isn't a valid `String` gets its own message instead: an
+invalid escape, a missing closing quote, or single quotes (FSL strings use
+only `"`).  A per-state `property : <name>`
 inside a state block likewise accepts a `Label` (bareword or string).
 
 5.x accepted `[0-9a-zA-Z._!$^*?,]` plus `U+0080`–`U+FFFF` as a first

@@ -32,6 +32,21 @@ import { state } from './query.js';
 
 
 
+// Renders a rejected val value for an error message.  Numbers use String():
+// JSON.stringify shows NaN and Infinity as null (jssm#759).  A bigint keeps
+// its `n` suffix, so `1n` never reads like the number it was rejected for
+// not being (and JSON.stringify would throw on it).  Everything else keeps
+// its JSON form, so strings read quoted.
+const render_val = (value: unknown): string => {
+  if (typeof value === 'number') { return String(value); }
+  if (typeof value === 'bigint') { return `${value}n`; }
+  return JSON.stringify(value);
+};
+
+
+
+
+
 /*********
  *
  *  Validate a candidate `value` against a val's declared `JssmValType`, throwing
@@ -52,20 +67,20 @@ export function validate_val_value(name: string, vtype: JssmValType, value: any,
   switch (vtype.kind) {
     case 'boolean': {
       if (typeof value !== 'boolean') {
-        throw new JssmError(machine, `val "${name}" expects boolean, got ${JSON.stringify(value)}`);
+        throw new JssmError(machine, `val "${name}" expects boolean, got ${render_val(value)}`);
       }
       break;
     }
     case 'string': {
       if (typeof value !== 'string') {
-        throw new JssmError(machine, `val "${name}" expects string, got ${JSON.stringify(value)}`);
+        throw new JssmError(machine, `val "${name}" expects string, got ${render_val(value)}`);
       }
       break;
     }
     case 'int': {
       // eslint-disable-next-line unicorn/prefer-number-is-safe-integer -- an `int` val is user data, not a count; isSafeInteger would reject legal integers >= 2^53, a public-contract change
       if (!Number.isInteger(value)) {
-        throw new JssmError(machine, `val "${name}" expects an integer, got ${JSON.stringify(value)}`);
+        throw new JssmError(machine, `val "${name}" expects an integer, got ${render_val(value)}`);
       }
       if (Object.prototype.hasOwnProperty.call(vtype, 'lo') && value < (vtype as { lo: number }).lo) {
         throw new JssmError(machine, `val "${name}" value ${value} is below the minimum ${(vtype as { lo: number }).lo}`);
@@ -77,7 +92,23 @@ export function validate_val_value(name: string, vtype: JssmValType, value: any,
     }
     case 'enum': {
       if (!vtype.members.includes(value)) {
-        throw new JssmError(machine, `val "${name}" expects one of [${vtype.members.join(', ')}], got ${JSON.stringify(value)}`);
+        // jssm#759: enum members are always strings, but set_val or a
+        // construction-time value can hand in a number, boolean or bigint, so
+        // `1` never matches the member "1" (nor `1.0` the member "1.0", nor
+        // `true` the member "true").  When a member means the same value,
+        // name it in its quoted form, preferring a member spelled exactly
+        // like the value.  The trim guard stops "" or " " (which Number()
+        // reads as 0) matching 0.  The grammar already parses an enum
+        // default as a string, so this only fires for programmatic values.
+        const kind  = typeof value;
+        const match = ['number', 'boolean', 'bigint'].includes(kind)
+          ? (vtype.members.find(m => m === String(value))
+             ?? vtype.members.find(m => kind === 'number' && m.trim() !== '' && Number(m) === value))
+          : undefined;
+        const hint  = match === undefined
+          ? ''
+          : ` (a ${kind}; enum members are strings, so quote it (${JSON.stringify(match)}))`;
+        throw new JssmError(machine, `val "${name}" expects one of [${vtype.members.join(', ')}], got ${render_val(value)}${hint}`);
       }
       break;
     }

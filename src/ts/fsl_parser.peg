@@ -1746,8 +1746,27 @@ MachineProperty
 
 
 
+// jssm#759: an enum val's default is parsed as an enum member (a bareword
+// or a quoted string), never through ValVal.  ValVal tries numbers and
+// booleans before barewords, so `enum(Pi, Tau) default Pi` used to read its
+// default as 3.14159... and `enum(true, false) default true` as the boolean
+// true; neither ever matched the string members they were spelled like.
+// Only the enum-typed alternatives below take a default for an enum: the
+// ValVal alternatives use ValTypeScalar, so an enum default ValEnumDefault
+// rejects can never backtrack into ValVal.  The alternatives without a
+// default still take any ValType, enum included.
 MachineVal
-  = WS? "val" WS name:Label WS? ":" WS? vtype:ValType WS "default" WS dval:ValVal WS "required" WS? ";" WS? {
+  = WS? "val" WS name:Label WS? ":" WS? vtype:ValTypeEnum WS "default" WS dval:ValEnumDefault WS "required" WS? ";" WS? {
+      const node: any = { key: 'val_definition', name, val_type: vtype, default_value: dval, required: true };
+      if (options.locations) { node.loc = location(); }
+      return node;
+    }
+  / WS? "val" WS name:Label WS? ":" WS? vtype:ValTypeEnum WS "default" WS dval:ValEnumDefault WS? ";" WS? {
+      const node: any = { key: 'val_definition', name, val_type: vtype, default_value: dval };
+      if (options.locations) { node.loc = location(); }
+      return node;
+    }
+  / WS? "val" WS name:Label WS? ":" WS? vtype:ValTypeScalar WS "default" WS dval:ValVal WS "required" WS? ";" WS? {
       const node: any = { key: 'val_definition', name, val_type: vtype, default_value: dval, required: true };
       if (options.locations) { node.loc = location(); }
       return node;
@@ -1757,7 +1776,7 @@ MachineVal
       if (options.locations) { node.loc = location(); }
       return node;
     }
-  / WS? "val" WS name:Label WS? ":" WS? vtype:ValType WS "default" WS dval:ValVal WS? ";" WS? {
+  / WS? "val" WS name:Label WS? ":" WS? vtype:ValTypeScalar WS "default" WS dval:ValVal WS? ";" WS? {
       const node: any = { key: 'val_definition', name, val_type: vtype, default_value: dval };
       if (options.locations) { node.loc = location(); }
       return node;
@@ -1769,10 +1788,14 @@ MachineVal
     }
 
 ValType
+  = ValTypeScalar
+  / ValTypeEnum
+
+// every val type but enum: the ones whose default ValVal parses (jssm#759)
+ValTypeScalar
   = ValTypeInt
   / ValTypeBoolean
   / ValTypeString
-  / ValTypeEnum
 
 ValTypeBoolean = "boolean" { return { kind: 'boolean' }; }
 ValTypeString  = "string"  { return { kind: 'string' }; }
@@ -1829,6 +1852,38 @@ ValEnumMember "enum member"
       // symbol is, with the same "quote it" guidance.
       error(`The bareword "${bad}" must not begin with a digit, which is not allowed in an unquoted enum member; quote it ("${bad}")`);
     }
+
+// jssm#759: an enum default is always a string, like the members it must
+// match: a quoted String, or a bareword ValEnumMember.  Anything else that
+// isn't a bareword start (a number like `1`, `-1.5` or `.5`, a signed keyword
+// like `-Inf`, a symbol like `∞`) is rejected whole, up to whitespace, `;` or
+// a touching comment's `/`, with "quote it" advice -- never silently turned
+// into a number no member can equal.  A default that starts with a quote but
+// isn't a valid String gets its own message instead: an invalid escape, a
+// missing closing quote, or single quotes (FSL strings use only `"`).
+ValEnumDefault "enum default"
+  = String
+  / bad:$('"' [^"\r\n;]*) {
+      if (/\\(?!["\\/bfnrtv]|u[0-9a-fA-F]{4})/.test(bad)) {
+        error(`The enum default string ${bad} has an invalid or unfinished escape; valid escapes are \\" \\\\ \\/ \\b \\f \\n \\r \\t \\v \\uXXXX`);
+      }
+      error(`The enum default ${bad} has no closing quote; close it (${bad}")`);
+    }
+  / bad:$("'" [^'\r\n;]* "'"?) {
+      const inner = bad.replace(/^'|'$/g, '').replace(/[\\"]/g, ch => `\\${ch}`);
+      error(`The enum default ${bad} uses single quotes, but FSL strings use double quotes; write "${inner}"`);
+    }
+  / !AtomFirstLetter bad:$([^ \t\r\n;/]+) {
+      const advice = `quote it ("${bad}")`;
+      if (!Number.isNaN(Number(bad))) {
+        error(`The enum default "${bad}" looks like a number, but enum members are strings; ${advice}`);
+      }
+      if (/^[0-9]/.test(bad)) {
+        error(`The enum default "${bad}" must not begin with a digit; ${advice}`);
+      }
+      error(`The enum default "${bad}" is not a valid bareword; ${advice}`);
+    }
+  / ValEnumMember
 
 ValVal
   = String
