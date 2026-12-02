@@ -47,6 +47,19 @@ const state_decl_test = (idx: number): boolean => {
   expect( ast[0].key  ).toBe('state_declaration');
   expect( ast[0].name ).toBe(cp);
 
+  // fsl#1985: the same name as a member of a comma-separated subject list,
+  // both first (tight against the comma) and last (tight against the colon).
+  const member = bareword_ok(cp) ? cp : quoted(cp);
+  let list_ast;
+
+  try {
+    list_ast = parse(`state ${member},z,${member}: { color: red; };`);
+  } catch {
+    throw new Error(`Comma-list form broke on ${idx} ${member}`);
+  }
+
+  expect( list_ast.map((n: { name: string }) => n.name) ).toEqual([cp, 'z', cp]);
+
   return true;
 
 };

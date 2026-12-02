@@ -104,5 +104,14 @@ export function fslSemanticSpans(text: string): SemanticSpan[] {
   try { tree = wrap_parse(text, { locations: true }); } catch { return []; }
   const out: SemanticSpan[] = [];
   collect(tree, text, out);
-  return out;
+  // A comma-list `state a, b : { … };` (fsl#1985) fans out into one node per
+  // subject, all sharing the same located style items, so the same item span
+  // is collected once per subject; keep only the first of each.
+  const seen = new Set<string>();
+  return out.filter(s => {
+    const id = `${s.kind}:${s.from}:${s.to}`;
+    if (seen.has(id)) { return false; }
+    seen.add(id);
+    return true;
+  });
 }

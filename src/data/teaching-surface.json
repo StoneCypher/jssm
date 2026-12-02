@@ -114,10 +114,10 @@
       "id": "states",
       "surface": "language",
       "title": "State declarations",
-      "grammar": { "rules": ["StateDeclaration", "StateDeclarationDesc", "StateItems"], "terminals": ["state"] },
+      "grammar": { "rules": ["StateDeclaration", "StateDeclarationSubject", "StateDeclarationAtom", "StateDeclarationDesc", "StateItems"], "terminals": ["state"] },
       "tier": "core",
       "dependsOn": ["labels-quoting"],
-      "indexTerms": ["state", "node", "declaration"]
+      "indexTerms": ["state", "node", "declaration", "comma", "list"]
     },
     {
       "id": "state-styling",

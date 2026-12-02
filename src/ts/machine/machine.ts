@@ -722,11 +722,24 @@ class Machine<mDT> {
     if (state_declaration) {
       for (const state_decl of state_declaration as JssmStateDeclaration[]) {
 
-        if (this._state_declarations.has(state_decl.state)) { // no repeats
-          throw new JssmError(this, `Added the same state declaration twice: ${JSON.stringify(state_decl.state)}`);
-        }
+        // fsl#1985: a state declared more than once (in several statements, or
+        // via comma lists like `state a, b : {…}; state a : {…};`) merges its
+        // blocks in source order, later items winning, exactly as a repeated
+        // key does within a single block.  The merge builds a fresh record
+        // from a fresh item array, so neither the config nor the AST is
+        // mutated.  Genuine conflicts are still caught downstream: two labels
+        // fail the one-state-label check below, and binding one property
+        // twice is already rejected by the compiler.
+        const prior = this._state_declarations.get(state_decl.state);
 
-        this._state_declarations.set(state_decl.state, transfer_state_properties(state_decl));
+        this._state_declarations.set(
+          state_decl.state,
+          transfer_state_properties(
+            prior
+              ? { state: state_decl.state, declarations: [ ...prior.declarations, ...state_decl.declarations ] }
+              : state_decl
+          )
+        );
 
       }
     }

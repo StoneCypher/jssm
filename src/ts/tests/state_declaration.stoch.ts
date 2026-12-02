@@ -373,3 +373,54 @@ describe('§7 StateDeclaration — combined random body', () => {
   });
 
 });
+
+
+
+
+
+// fsl#1985: a comma-separated subject list is sugar for one declaration per
+// subject.  For random distinct names, random separator whitespace, and a
+// random subset of style items, the list form must parse to exactly the
+// node sequence the separate statements do, and build an equal machine.
+
+describe('§7 StateDeclaration — comma-separated subject list', () => {
+
+  const NAME = fc.array(
+    fc.constantFrom(...'abcdefghijklmnopqrstuvwxyz'.split('')),
+    { minLength: 1, maxLength: 5 }
+  ).map(arr => `s${arr.join('')}`);   // prefixed so no name is a keyword
+
+  const SEP = fc.constantFrom(',', ', ', ' ,', ' , ', ',\n', '/*c*/,/*d*/');
+
+  const ITEMS = fc.shuffledSubarray(['color: red;', 'shape: box;', 'corners: rounded;', 'background-color: tan;']);
+
+  test('a list parses and compiles identically to separate declarations', () => {
+
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(NAME, { minLength: 1, maxLength: 6 }),
+        fc.array(SEP, { minLength: 5, maxLength: 5 }),
+        fc.boolean(),
+        ITEMS,
+        (names, seps, quote_some, items) => {
+          const spelled  = names.map((n, i) => (quote_some && (i % 2 === 1)) ? `"${n}"` : n);
+          const subjects = spelled.map((n, i) => (i === 0 ? '' : seps[i - 1]) + n).join('');
+          const body     = items.join(' ');
+          const listed   = `state ${subjects} : { ${body} }; ${names.join(' -> ')} -> end_;`;
+          const separate = names.map(n => `state ${n} : { ${body} };`).join(' ') + ` ${names.join(' -> ')} -> end_;`;
+
+          expect(jssm.parse(listed)).toEqual(jssm.parse(separate));
+
+          const ml = jssm.sm([listed] as unknown as TemplateStringsArray),
+                ms = jssm.sm([separate] as unknown as TemplateStringsArray);
+          for (const n of names) {
+            expect(ml.style_for(n)).toEqual(ms.style_for(n));
+          }
+        }
+      ),
+      { numRuns: RUNS }
+    );
+
+  });
+
+});

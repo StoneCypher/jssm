@@ -152,10 +152,13 @@ test.todo('Not sure why these were commented out tbh');
 
 describe('error catchery', () => {
 
-  test('repeated declaration throws', () =>
-    expect( () => { const _mach1 = sm`state c: { color: red; }; state c: { color: red; }; a -> b;`; } )   
-      .toThrow()
-  );
+  // fsl#1985: repeated declarations of one state merge (later wins) rather
+  // than throw; see state_declaration_list.spec.ts for the merge contract.
+  test('repeated declaration merges', () => {
+    const mach1 = sm`state c: { color: red; }; state c: { color: blue; shape: circle; }; a -> b;`;
+    expect( mach1.state_declaration('c').color ).toBe('#0000ffff');
+    expect( mach1.state_declaration('c').shape ).toBe('circle');
+  });
 
 
   describe('unknown state property', () => {
@@ -177,9 +180,15 @@ describe('error catchery', () => {
       .toThrow()
   );
 
-  test('Cannot declare the same state twice', () =>
-    expect( () => { const mach0 = sm`state c: { }; state c: { }; a -> b;`; } )
-      .toThrow()
+  test('Declaring the same state twice merges into one declaration', () => {
+    const mach0 = sm`state c: { }; state c: { }; a -> b;`;
+    expect( mach0.state_declarations().size ).toBe(1);
+    expect( mach0.state_declaration('c').declarations ).toEqual([]);
+  });
+
+  test('Labelling the same state twice still throws', () =>
+    expect( () => { const _mach0 = sm`state c: { label: "x"; }; state c: { label: "y"; }; a -> b;`; } )
+      .toThrow(/may only have one state-label/)
   );
 
   test('Cannot generate an existing state', () =>
