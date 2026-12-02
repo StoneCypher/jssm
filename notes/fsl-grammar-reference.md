@@ -43,12 +43,17 @@ Zero or more `Term`s, no separator between them.  Term-level statements
 each end with their own `;`, so the list is unambiguous without a
 delimiter.
 
+The parse result is one AST node per term, with one exception.  A
+comma-list state declaration (`state a, b : {…};`, section 7) returns
+one `state_declaration` node per subject, and `TermList` flattens them
+into the document in order.  The document stays a flat array of nodes.
+
 ### `Term` — the eight top-level statement kinds
 
 A term is exactly one of:
 
 1. **`Exp`** — a transition expression (e.g. `'a' -> 'b';`)
-2. **`StateDeclaration`** — `state Foo : { ... };`
+2. **`StateDeclaration`** — `state Foo : { ... };` (or `state Foo, Bar : { ... };`)
 3. **`ArrangeDeclaration`** — `arrange / arrange-start / arrange-end / oarrange / farrange`
 4. **`NamedList`** — `&name : [a b c];`
 5. **`MachineAttribute`** — metadata like `machine_name`, `fsl_version`, `theme`, `flow`
@@ -531,8 +536,66 @@ a list of generic items, so a single `edge_color`/`line-style` block
 ### `StateDeclaration`
 
 ```
-state <Label> : { ... };
+state <Subject> : { ... };
+state <Subject> , <Subject> , ... : { ... };
 ```
+
+A `<Subject>` is a state name (`<Label>`, bareword or quoted) or a
+group reference (`&Name`, see section 12).
+
+#### Comma-separated subject lists (fsl#1985)
+
+Several subjects may share one brace block, CSS-selector style:
+
+```
+state Red, Yellow, "Flashing Red" : { background-color: tan; shape: box; };
+```
+
+This is pure sugar: it means exactly the same thing as writing one
+`state X : { ... };` statement per subject, in order, each with the
+same items.  The parser emits one ordinary `state_declaration` AST
+node per subject (each with its own `name` and, under
+`{ locations: true }`, its own `name_loc`; `loc` is the whole
+statement), so a compiled machine cannot tell the two spellings apart.
+
+- Whitespace and comments are allowed on either side of each `,`, and
+  a bareword may sit directly against the comma (`state a,b:{};`).
+- A leading, trailing or doubled comma is a parse error, as is a
+  space-separated list without commas (`state a b : {};`).
+- Members may mix barewords, quoted names and `&group` references; a
+  group member registers group metadata, exactly like `state &g : {…}`.
+- Repeating a subject (in the same list, in two lists, or in a list
+  and its own `state` statement) is allowed; see *Repeated
+  declarations* below.
+
+#### Repeated declarations merge (fsl#1985)
+
+A state may be declared any number of times.  Its blocks merge in
+source order and later items win, the same way a key repeated
+inside one per-state block does (`state a : { color: red; color: blue; };`
+is blue).  So a list can carry the shared style while
+each state's own statement adds or overrides per-state items:
+
+```
+state foo, bar : { background-color: tan; shape: box; };
+state foo : { label: "Foo"; };
+state bar : { label: "Bar"; shape: circle; };   // bar ends up a tan circle
+```
+
+Real conflicts still throw.  Two labels for one state (from any mix
+of blocks) fail with `may only have one state-label`.  Binding the
+same property to one state twice fails with `A state may only bind a
+property once`.  `Machine.state_declaration(s)` returns the merged
+record.  `raw_state_declarations()` still returns one entry per source
+statement, and the merge never changes those entries' item lists.
+
+Group metadata (`state &g : {…}`, including `&g` as a list member)
+merges the same way: later keys win per group.  Two labels for one
+group are still a conflict (`cannot redefine 'state-label'`), and so is
+a key repeated inside a single group block (unchanged: group blocks
+are condensed strictly).  The styling cascade order
+(section 12) is unchanged: per-state declarations still override group
+metadata, whatever the source order.
 
 The brace block is a sequence of `StateDeclarationItem`s, each of
 which can be:

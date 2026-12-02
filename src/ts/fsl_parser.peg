@@ -1622,23 +1622,51 @@ StateDeclarationItem
 StateDeclarationDesc
   = "{" WS? items:StateDeclarationItem* WS? "}" { return items; }
 
+// fsl#1985: a `state` declaration's subject may be a comma-separated list,
+// CSS-selector style — `state a, b, &g : { … };` — sharing one style block.
+// The list form is pure sugar: it produces one ordinary `state_declaration`
+// node per subject (each with its own name / name_loc and its own copy of
+// the item array), exactly as if each subject had been written in its own
+// statement.  A single-subject declaration produces the same single node it
+// always has; a multi-subject one produces an array, which TermList flattens
+// into the document so every downstream consumer still sees one node per
+// state.  Duplicate subjects therefore behave like duplicate statements.
 StateDeclaration
   = WS? "state" WS
-    name:( n:GroupRef { return options.locations ? { __v: n, __loc: location() } : n; } )
+    first:StateDeclarationSubject
+    rest:( WS? "," WS? s:StateDeclarationSubject { return s; } )*
     WS? ":" WS? value:StateDeclarationDesc WS? ";" WS? {
-      const raw  = options.locations ? name.__v : name;
-      const node: any = { key: 'state_declaration', name: raw, value };
-      if (options.locations) { node.loc = location(); node.name_loc = name.__loc; }
-      return node;
+      const subjects = [first, ...rest];
+      const nodes = subjects.map((subject: any) => {
+        const raw  = options.locations ? subject.__v : subject;
+        const node: any = { key: 'state_declaration', name: raw, value: (subjects.length === 1) ? value : value.slice() };
+        if (options.locations) { node.loc = location(); node.name_loc = subject.__loc; }
+        return node;
+      });
+      return (nodes.length === 1) ? nodes[0] : nodes;
     }
-  / WS? "state" WS
-    name:( n:Label { return options.locations ? { __v: n, __loc: location() } : n; } )
-    WS? ":" WS? value:StateDeclarationDesc WS? ";" WS? {
-      const raw  = options.locations ? name.__v : name;
-      const node: any = { key: 'state_declaration', name: raw, value };
-      if (options.locations) { node.loc = location(); node.name_loc = name.__loc; }
-      return node;
+
+// One subject of a `state` declaration: a `&group` reference or a state name.
+// Each bareword position tries StateDeclarationAtom before the general rule
+// (GroupRef's / Label's Atom), so a comma straight after a name is a list
+// separator rather than an illegal bareword character.
+StateDeclarationSubject "state name or group reference"
+  = "&" WS? name:StateDeclarationAtom {
+      const n = { key: 'group_ref', name };
+      return options.locations ? { __v: n, __loc: location() } : n;
     }
+  / n:GroupRef                { return options.locations ? { __v: n, __loc: location() } : n; }
+  / n:StateDeclarationAtom    { return options.locations ? { __v: n, __loc: location() } : n; }
+  / n:Label                   { return options.locations ? { __v: n, __loc: location() } : n; }
+
+// fsl#1985: a bareword subject that is immediately followed by the list's
+// `,` (or the declaration's `:`).  Atom treats a trailing `,` as an illegal
+// bareword character and hard-errors (the #754 "quote it" message), which
+// would reject `state a, b : …`; this narrower match runs first and only
+// succeeds when the bareword is cleanly terminated, so every other shape
+// (e.g. `a.b`, `a-b`) still falls through to Label and its targeted error.
+StateDeclarationAtom "label"
+  = name:$(AtomFirstLetter AtomLetter*) &(WS? ("," / ":")) { return name; }
 
 
 
@@ -1920,5 +1948,7 @@ Term
   / MachineVal
   / Config
 
+// fsl#1985: a comma-list `state` declaration yields an array of
+// state_declaration nodes; flatten so the document stays one node per term.
 TermList
-  = term:Term*
+  = terms:Term* { return terms.flatMap((t: any) => Array.isArray(t) ? t : [t]); }

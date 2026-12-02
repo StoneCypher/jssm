@@ -1740,7 +1740,22 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
   if (results.group_metadata.length > 0) {
     const group_metadata: Map<string, JssmStateConfig> = new Map();
     for (const gm of results.group_metadata) {                       // TODO FIXME no any
-      group_metadata.set(gm.group, { declarations: gm.declarations });
+      // fsl#1985: a group given metadata more than once (`state &g : {…};`
+      // twice, or via a comma list) merges in source order, later keys
+      // winning, like repeated per-state declarations.  The machine condenses
+      // the merged list with state_style_condense, which throws on a key
+      // redefined within ONE block, so an earlier block's items whose key the
+      // later block sets are dropped here rather than concatenated; keys
+      // repeated inside the later block still reach the condenser and throw.
+      // A label is the exception: as for states (one state-label per state),
+      // two labels for one group are a conflict, so earlier labels are kept
+      // and the condenser rejects the redefinition.
+      const prior = group_metadata.get(gm.group);
+      const later = new Set(gm.declarations.map((d: { key: string }) => d.key).filter((k: string) => k !== 'state-label'));
+      const declarations = prior
+        ? [ ...(prior.declarations as Array<{ key: string }>).filter(d => !later.has(d.key)), ...gm.declarations ]
+        : gm.declarations;
+      group_metadata.set(gm.group, { declarations });
     }
     result_cfg.group_metadata = group_metadata;
   }
