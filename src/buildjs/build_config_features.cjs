@@ -69,8 +69,11 @@ const FEATURES = {
   make_wc_instance_es6: { script: 'make_wc_instance_es6', stages: [4], optional: true, defaultEnabled: true },
   make_wc_instance_cdn: { script: 'make_wc_instance_cdn', stages: [4], optional: true, defaultEnabled: true },
   make_wc_editor_es6:   { script: 'make_wc_editor_es6',   stages: [4], optional: true, defaultEnabled: true },
+  make_wc_editor_cdn:   { script: 'make_wc_editor_cdn',   stages: [4], optional: true, defaultEnabled: true },
   make_wc_widgets_es6:  { script: 'make_wc_widgets_es6',  stages: [4], optional: true, defaultEnabled: true },
+  make_wc_widgets_cdn:  { script: 'make_wc_widgets_cdn',  stages: [4], optional: true, defaultEnabled: true },
   make_wc_docs_es6:     { script: 'make_wc_docs_es6',     stages: [4], optional: true, defaultEnabled: true },
+  make_wc_docs_cdn:     { script: 'make_wc_docs_cdn',     stages: [4], optional: true, defaultEnabled: true },
   make_cm6:             { script: 'make_cm6',             stages: [4], optional: true, defaultEnabled: true },
   make_fence:           { script: 'make_fence',           stages: [4], optional: true, defaultEnabled: true },
   make_grammar:         { script: 'make_grammar',         stages: [4], optional: true, defaultEnabled: true },
@@ -110,8 +113,11 @@ const FEATURES = {
   min_cli:      { script: 'min_cli',      stages: [5], optional: true, defaultEnabled: true, requires: ['make_cli'] },
   // in-place like min_cli (no nonmin intermediate); --module because the cdn
   // bundles are ESM.  terser's default comment filter keeps the lit @license
-  // blocks the bundles carry.
-  min_cdn:      { script: 'min_cdn',      stages: [5], optional: true, defaultEnabled: true, requires: ['make_wc_viz_cdn', 'make_wc_instance_cdn'] },
+  // blocks the bundles carry.  One feature for all five cdn bundles, so it
+  // requires all five makes: its npm script is a single terser chain over the
+  // five files and fails on any missing input, so a per-bundle split would
+  // need five scripts for no gain — disabling one cdn make disables min_cdn.
+  min_cdn:      { script: 'min_cdn',      stages: [5], optional: true, defaultEnabled: true, requires: ['make_wc_viz_cdn', 'make_wc_instance_cdn', 'make_wc_editor_cdn', 'make_wc_widgets_cdn', 'make_wc_docs_cdn'] },
   // in-place, --module (the fence bundle is ESM).  Shipped unminified through
   // 5.163.2 at 6.5 MB — 42% of the installed package; minified it is ~2.3 MB.
   min_fence:    { script: 'min_fence',    stages: [5], optional: true, defaultEnabled: true, requires: ['make_fence'] },
@@ -145,7 +151,10 @@ const FEATURES = {
   // report-only.  Previously typedoc + double-cloc + site serialized AFTER
   // vitest for no data reason; this hides them behind the vitest wall. ---
   vitest:    { script: 'vitest',    stages: [8], optional: true, defaultEnabled: true,
-               requires: ['make_wc_viz_es6', 'make_wc_viz_cdn', 'make_wc_instance_es6', 'make_wc_instance_cdn', 'make_wc_editor_es6', 'make_wc_widgets_es6', 'make_wc_docs_es6', 'doctests'] },
+               requires: ['make_wc_viz_es6', 'make_wc_viz_cdn', 'make_wc_instance_es6', 'make_wc_instance_cdn', 'make_wc_editor_es6', 'make_wc_editor_cdn',
+                          'make_wc_widgets_es6', 'make_wc_widgets_cdn', 'make_wc_docs_es6', 'make_wc_docs_cdn',
+                          // package_bundle_boundaries + cdn_bundles read packages/jssm-viz/dist
+                          'make_pkg_viz', 'doctests'] },
   cloc: { script: 'cloc', stages: [8], optional: true, defaultEnabled: true },
   docs: { script: 'docs', stages: [8], optional: true, defaultEnabled: true },
   site: { script: 'site', stages: [8], optional: true, defaultEnabled: true, requires: ['min_iife'] },

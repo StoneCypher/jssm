@@ -43,6 +43,28 @@ const wcPlugins = [
 ];
 
 /**
+ * Fresh plugin set for the self-contained cdn bundles added by fsl#1991.
+ * Pins `exportConditions: ['browser']` rather than relying on `browser: true`
+ * alone, so Lit's `node` (SSR, ssr-dom-shim) builds can never be selected.
+ *
+ * @returns {import('rollup').Plugin[]}
+ */
+const cdnPlugins = () => [
+  nodeResolve({
+    mainFields       : ['module', 'main'],
+    browser          : true,
+    exportConditions : ['browser'],
+    extensions       : ['.js', '.json'],
+    preferBuiltins   : false,
+  }),
+  commonjs(),
+  replace({
+    preventAssignment      : true,
+    'process.env.NODE_ENV' : JSON.stringify('production'),
+  }),
+];
+
+/**
  * Absolute paths of the dist/es6 modules whose needed symbols are re-exported
  * from jssm core's public surface, so their relative imports rewrite to the
  * bare external id `jssm`: the core entry itself, `version.js`
@@ -253,6 +275,31 @@ export default [
     output: { file: 'packages/jssm-viz/dist/cdn/instance.js', format: 'es', name: 'fsl_instance_wc_cdn', inlineDynamicImports: true },
     external: [],
     plugins: wcPlugins,
+  },
+
+  // cdn (fsl#1991): the editor, the light widget suite and fsl-docs, same
+  // self-contained shape as cdn/viz + cdn/instance above.  Mirrors
+  // rollup.config.wc.{editor,widgets,docs}.cdn.js; resolution pins browser
+  // export conditions explicitly, because Lit's `node` condition selects its
+  // SSR builds.  Widgets keep @viz-js/viz external like cdn/viz (reached only
+  // through jssm_viz's lazy import, i.e. fsl-toolbar's SVG export).
+  {
+    input: 'dist/es6/wc/fsl_editor_wc.define.js',
+    output: { file: 'packages/jssm-viz/dist/cdn/editor.js', format: 'es', name: 'fsl_editor_wc_cdn', inlineDynamicImports: true },
+    external: [],
+    plugins: cdnPlugins(),
+  },
+  {
+    input: 'dist/es6/wc/widgets.define.js',
+    output: { file: 'packages/jssm-viz/dist/cdn/widgets.js', format: 'es', name: 'fsl_widgets_cdn', inlineDynamicImports: true },
+    external: ['@viz-js/viz'],
+    plugins: cdnPlugins(),
+  },
+  {
+    input: 'dist/es6/wc/fsl_docs_wc.define.js',
+    output: { file: 'packages/jssm-viz/dist/cdn/docs.js', format: 'es', name: 'fsl_docs_wc_cdn', inlineDynamicImports: true },
+    external: [],
+    plugins: cdnPlugins(),
   },
 
 ];

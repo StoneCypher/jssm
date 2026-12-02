@@ -67,6 +67,9 @@ const EXPECTED_EXTERNALS: Record<string, string[]> = {
   'packages/jssm-viz/dist/wc/docs.define.js'            : [],
   'packages/jssm-viz/dist/cdn/viz.js'                   : ['@viz-js/viz'],
   'packages/jssm-viz/dist/cdn/instance.js'              : [],
+  'packages/jssm-viz/dist/cdn/editor.js'                : [],
+  'packages/jssm-viz/dist/cdn/widgets.js'               : ['@viz-js/viz'],
+  'packages/jssm-viz/dist/cdn/docs.js'                  : [],
   'packages/jssm-fence/dist/fence.js'                   : ['@resvg/resvg-wasm', 'jssm', 'jssm-viz', 'node:fs', 'node:module', 'node:path'],
   'packages/jssm-cli/dist/fsl.cjs'                      : ['node:child_process', 'node:fs', 'node:path'],
   'packages/jssm-cli/dist/fsl-render.cjs'               : ['ajv', 'jssm-fence', 'jssm-viz', 'node:fs', 'node:fs/promises', 'node:os', 'node:path'],
@@ -221,20 +224,39 @@ function declared_dependency_closure(pkg_json: Record<string, unknown>): Set<str
 /** The three packages published from `packages/*`, checked against their own manifests below. */
 const PUBLISHED_PACKAGES: string[] = ['jssm-viz', 'jssm-fence', 'jssm-cli'];
 
-const packages_built = ALL_BUNDLES.every(b => existsSync(resolve(root, b)));
+/**
+ * Bundles whose build config landed before any build(release) commit carried
+ * their output (fsl#1991's cdn/editor, cdn/widgets, cdn/docs — on the v6 line
+ * dist/** only changes in release builds).  Each is checked when present and
+ * skipped when absent, so its absence cannot skip the whole suite; once a
+ * release build commits them, this list can be emptied.
+ */
+const BUILT_BY_RELEASE_ONLY = new Set([
+  'packages/jssm-viz/dist/cdn/editor.js',
+  'packages/jssm-viz/dist/cdn/widgets.js',
+  'packages/jssm-viz/dist/cdn/docs.js',
+]);
+
+const PRESENT_BUNDLES = ALL_BUNDLES.filter(b => existsSync(resolve(root, b)));
+
+const packages_built = ALL_BUNDLES.every(b => BUILT_BY_RELEASE_ONLY.has(b) || PRESENT_BUNDLES.includes(b));
 
 describe.skipIf(!packages_built)('externalized package bundle boundaries (requires built packages/*/dist — run make)', () => {
 
   // Guarded: describe.skipIf skips the TESTS but still executes this body at
   // collection time, so the reads must not run against a missing dist.
   const contents = new Map<string, string>(
-    packages_built ? ALL_BUNDLES.map(b => [b, readFileSync(resolve(root, b), 'utf8')] as const) : [],
+    packages_built ? PRESENT_BUNDLES.map(b => [b, readFileSync(resolve(root, b), 'utf8')] as const) : [],
   );
 
   describe('external reach is exactly the expected bare specifier set', () => {
-    test.each(ALL_BUNDLES)('%s', (bundle: string) => {
-      expect(bare_specifiers(contents.get(bundle)!)).toEqual(EXPECTED_EXTERNALS[bundle]);
-    });
+    for (const bundle of ALL_BUNDLES) {
+      // In CI (GitHub Actions sets CI=true) make_ci builds every bundle before
+      // vitest, so a missing release-only bundle fails there instead of skipping.
+      test.skipIf(!PRESENT_BUNDLES.includes(bundle) && !process.env.CI)(bundle, () => {
+        expect(bare_specifiers(contents.get(bundle)!)).toEqual(EXPECTED_EXTERNALS[bundle]);
+      });
+    }
   });
 
   describe('every expected external is backed by a real dependency declaration', () => {
@@ -277,7 +299,7 @@ describe.skipIf(!packages_built)('externalized package bundle boundaries (requir
 
       test(`${name} ("${marker.text}" from ${marker.source})`, () => {
 
-        for (const bundle of ALL_BUNDLES) {
+        for (const bundle of PRESENT_BUNDLES) {
 
           const legitimate = owners.includes(bundle) || CDN_BUNDLES.includes(bundle);
           const found      = contents.get(bundle)!.includes(marker.text);

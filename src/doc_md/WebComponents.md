@@ -19,6 +19,26 @@ For static HTML pages with no build step:
 
 The import map is required so that `<fsl-viz>`'s dynamic import of `@viz-js/viz` resolves in the browser. Hosting providers other than jsDelivr work identically — substitute the base URL.
 
+### Every CDN bundle
+
+Each file under `jssm-viz`'s `dist/cdn/` is a single self-contained ES module: Lit (its browser build) and everything else it uses — jssm core included, for every bundle but `docs.js`, which needs none — are inlined, and loading it registers its tags. One `<script type="module">` is enough. Only the two bundles that can reach the Graphviz engine want the `@viz-js/viz` import map shown above, and only when they render.
+
+| Bundle | Registers | Import map needed |
+|---|---|---|
+| `dist/cdn/viz.js` | `<fsl-viz>` | `@viz-js/viz` (loaded on first render) |
+| `dist/cdn/instance.js` | `<fsl-instance>` | none |
+| `dist/cdn/editor.js` | `<fsl-editor>` (CodeMirror 6 inlined) | none |
+| `dist/cdn/widgets.js` | `<fsl-toolbar>`, `<fsl-actions>`, `<fsl-footer>`, `<fsl-help>`, `<fsl-history>`, `<fsl-data-inspector>`, `<fsl-hook-log>`, `<fsl-simulation>`, `<fsl-export>`, `<fsl-stochastic>`, `<fsl-info-panel>` | only for `<fsl-toolbar>`'s Export → SVG, which loads `@viz-js/viz` on demand; every other widget needs none |
+| `dist/cdn/docs.js` | `<fsl-docs>` | none |
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/jssm-viz@6/dist/cdn/editor.js"></script>
+
+<fsl-editor fsl="Off -> On -> Off;"></fsl-editor>
+```
+
+Each bundle carries its own copy of what it inlines, so a page loading several of them downloads Lit once per bundle, and jssm core once per bundle that uses it (every one except `docs.js`). The editor bundle is the heaviest, at about 1 MB minified (about 214 KB gzipped), since it carries CodeMirror. Pages with a build step should prefer the npm subpaths below, which share one copy of everything.
+
 ## Quick start — npm
 
 ```bash

@@ -269,6 +269,19 @@ CDN one-liner (with an import map for `@viz-js/viz`):
 <fsl-viz fsl="Off -> On -> Off;"></fsl-viz>
 ```
 
+The editor needs no import map at all — `dist/cdn/editor.js` carries Lit,
+CodeMirror and jssm inside it:
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/jssm-viz@6/dist/cdn/editor.js"></script>
+<fsl-editor fsl="Off -> On -> Off;"></fsl-editor>
+```
+
+Every self-registering CDN bundle: `dist/cdn/viz.js` (`<fsl-viz>`),
+`dist/cdn/instance.js` (`<fsl-instance>`), `dist/cdn/editor.js`
+(`<fsl-editor>`), `dist/cdn/widgets.js` (the `fsl-*` widget suite) and
+`dist/cdn/docs.js` (`<fsl-docs>`).
+
 npm one-liner:
 
 ```ts

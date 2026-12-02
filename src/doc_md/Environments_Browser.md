@@ -219,7 +219,11 @@ import 'jssm-viz/wc/viz/define';   // registers <fsl-viz>
 
 There is also `<fsl-instance>` (a full machine workspace element, loaded from
 `jssm-viz`'s `dist/cdn/instance.js` or `jssm-viz/wc/instance/define`), plus
-editor, widgets, and docs panels.  The whole component family — properties, events, slots,
+editor, widgets, and docs panels, which load from single self-registering
+files with no import map (the toolbar's Export → SVG aside, which needs the
+`@viz-js/viz` map above): `dist/cdn/editor.js`
+(`<fsl-editor>`), `dist/cdn/widgets.js` (the widget suite) and
+`dist/cdn/docs.js` (`<fsl-docs>`).  The whole component family — properties, events, slots,
 trace highlighting — is documented in {@page WebComponents.md Web Components}.
 
 
