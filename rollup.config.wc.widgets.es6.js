@@ -22,11 +22,12 @@ const sharedExternal = [
 ];
 
 /**
- * Resolves the WC source's jssm-core relative imports to the consumer-facing
- * bare subpaths that `package.json#exports` maps: `'../jssm.js'` → `'jssm'`
- * and `'../jssm_viz.js'` → `'jssm/viz'` (fsl-export's `machine_to_dot`). Keeps
- * jssm core + viz out of the widgets bundle so they resolve to the consumer's
- * installed copy at load time.
+ * Resolves the WC source's jssm-core relative imports to consumer-facing bare
+ * package ids: `'../jssm.js'` → `'jssm'` and `'../jssm_viz.js'` → `'jssm-viz'`
+ * (fsl-export's `machine_to_dot`; the v6 visualizer is the separate `jssm-viz`
+ * package — the old `jssm/viz` subpath no longer exists). Keeps jssm core +
+ * viz out of the widgets bundle so they resolve to the consumer's installed
+ * copies at load time.
  *
  * @returns {import('rollup').Plugin}
  */
@@ -35,7 +36,7 @@ function externalize_jssm_subpaths() {
     name: 'externalize-jssm-subpaths',
     resolveId(source) {
       if (source === '../jssm.js'     || source.endsWith('/jssm.js'))     { return { id: 'jssm',     external: true }; }
-      if (source === '../jssm_viz.js' || source.endsWith('/jssm_viz.js')) { return { id: 'jssm/viz', external: true }; }
+      if (source === '../jssm_viz.js' || source.endsWith('/jssm_viz.js')) { return { id: 'jssm-viz', external: true }; }
       return null;
     },
   };

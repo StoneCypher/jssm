@@ -1,6 +1,6 @@
 import { css, html, LitElement } from 'lit';
 import { state, property } from 'lit/decorators.js';
-import { machine_to_svg_string, machine_to_dot } from 'jssm/viz';
+import { machine_to_svg_string, machine_to_dot } from 'jssm-viz';
 import { STOCHASTIC_DEFAULT_RUNS, STOCHASTIC_DEFAULT_MAX_STEPS, sm } from 'jssm';
 
 /**

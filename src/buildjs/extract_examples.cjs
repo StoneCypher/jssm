@@ -105,7 +105,7 @@ function extractExamples(sourceText, fileLabel) {
 // `src/ts/` module basename that actually defines the symbols.
 const PKG_SPECIFIERS = {
   'jssm'     : 'jssm',
-  'jssm/viz' : 'jssm_viz',
+  'jssm-viz' : 'jssm_viz',
   'jssm/cli' : 'jssm.cli'
 };
 

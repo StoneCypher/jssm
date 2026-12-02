@@ -13,7 +13,7 @@ indexTerms: [fsl-viz, web component, custom element, diagram]
 `<fsl-viz>` renders a machine as a diagram with zero JavaScript — set its `fsl` attribute and it draws.
 
 ```html
-<script type="module" src="https://unpkg.com/jssm/dist/cdn/viz.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/jssm-viz@6/dist/cdn/viz.js"></script>
 
 <fsl-viz fsl="Red 'go' -> Green 'go' -> Red;"></fsl-viz>
 ```
