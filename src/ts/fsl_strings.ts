@@ -39,6 +39,7 @@
  */
 function resolve_index(index: number, len: number): number | undefined {
 
+  if (!Number.isSafeInteger(index)) { return undefined; }
   const at = index < 0 ? len + index : index;
   return (at < 0 || at >= len) ? undefined : at;
 
@@ -693,7 +694,6 @@ const GCB_RANGES: ReadonlyArray<GcbRange> = [
   [0x20_0B, 0x20_0B, GcbClass.Control],     // zero-width space
   [0x20_0D, 0x20_0D, GcbClass.ZWJ],         // zero-width joiner
   [0x20_60, 0x20_64, GcbClass.Control],
-  [0x26_1D, 0x26_1D, GcbClass.Extended_Pictographic],
   [0x26_00, 0x26_FF, GcbClass.Extended_Pictographic],
   [0x27_00, 0x27_BF, GcbClass.Extended_Pictographic],
   [0xAC_00, 0xD7_A3, GcbClass.LVT],         // Hangul syllable block (refined below)
@@ -723,6 +723,10 @@ function gcb_class(cp: number): GcbClass {
   // Regional indicators sit inside the broad emoji-plane range, so resolve
   // them first.
   if (cp >= 0x1_F1_E6 && cp <= 0x1_F1_FF) { return GcbClass.Regional_Indicator; }
+
+  // Emoji modifiers (skin tones) are Grapheme_Cluster_Break=Extend (UAX #29),
+  // even though they sit inside the broad emoji-plane range.
+  if (cp >= 0x1_F3_FB && cp <= 0x1_F3_FF) { return GcbClass.Extend; }
 
   // Hangul syllables: LV when the trailing-consonant index is 0, else LVT.
   if (cp >= 0xAC_00 && cp <= 0xD7_A3) {

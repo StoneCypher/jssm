@@ -8,6 +8,7 @@ import type { JssmStochasticMode, JssmStochasticSummary } from '../jssm_types.js
 /** Host the stochastic panel reads its FSL source from. */
 interface StochHost extends HTMLElement {
   fsl: string;
+  source?: string;
   machine?: { editor_config?(): { stochastic_run_count?: number } | undefined };
 }
 
@@ -89,7 +90,7 @@ export class FslStochastic extends LitElement {
   run = (): void => {
     if (this._host === null) { return; }
     let machine: ReturnType<typeof sm>;
-    try { machine = sm`${this._host.fsl}`; }
+    try { machine = sm`${this._host.fsl || this._host.source}`; }
     catch { this._error = 'Cannot run on invalid FSL source.'; this._summary = null; return; }
     this._error = null;
     const seedNum = this.seed.trim() === '' ? undefined : Number(this.seed);
@@ -114,7 +115,7 @@ export class FslStochastic extends LitElement {
   play = (): Promise<void> => new Promise((resolve) => {
     if (this._host === null) { resolve(); return; }
     let machine: ReturnType<typeof sm>;
-    try { machine = sm`${this._host.fsl}`; }
+    try { machine = sm`${this._host.fsl || this._host.source}`; }
     catch { this._error = 'Cannot run on invalid FSL source.'; this._summary = null; resolve(); return; }
     this._error = null;
     if (this.seed.trim() !== '') { machine.rng_seed = Number(this.seed); }

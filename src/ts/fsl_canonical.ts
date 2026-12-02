@@ -33,17 +33,23 @@ function code_unit_compare(a: string, b: string): -1 | 0 | 1 {
  *   canonicalize({ b: 1, a: 2 });   // '{"a":2,"b":1}'
  */
 function canonicalize(value: unknown): string {
+  // JSON.stringify value semantics: honour toJSON (Date, …) before inspecting
+  if (value !== null && typeof value === 'object' && typeof (value as { toJSON?: unknown }).toJSON === 'function') {
+    value = (value as { toJSON: () => unknown }).toJSON();
+  }
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value);   // RFC 8785 number/string/bool/null formatting = JSON.stringify in ES
   }
+  const omitted = (v: unknown): boolean => v === undefined || typeof v === 'function' || typeof v === 'symbol';
   if (Array.isArray(value)) {
-    return '[' + value.map(v => canonicalize(v === undefined ? null : v)).join(',') + ']';
+    // Array.from visits holes (as undefined), which .map would skip
+    return '[' + Array.from(value, v => (omitted(v) ? 'null' : canonicalize(v))).join(',') + ']';
   }
   const obj  = value as Record<string, unknown>;
   // code_unit_compare orders by UTF-16 code unit per the ECMAScript spec —
   // locale-independent and exactly RFC 8785's rule. localeCompare/Intl are
   // deliberately NOT used, so the output never depends on the host locale.
-  const keys = Object.keys(obj).filter(k => obj[k] !== undefined).sort(code_unit_compare);
+  const keys = Object.keys(obj).filter(k => !omitted(obj[k])).sort(code_unit_compare);
   return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalize(obj[k])).join(',') + '}';
 }
 

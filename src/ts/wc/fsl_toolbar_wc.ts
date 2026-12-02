@@ -15,6 +15,7 @@ interface HostTarget extends HTMLElement {
   themeName: string;
   themes: ThemeRegistry;
   fsl: string;
+  source?: string;
   machine: Machine<unknown>;
   isPanelHidden(slot: string): boolean;
   togglePanel(slot: string): void;
@@ -68,7 +69,11 @@ export function embed_snippet_for(fsl: string): string {
     '<fsl-instance>',
     '  <fsl-viz slot="viz"></fsl-viz>',
     '  <script type="text/fsl">',
-    fsl,
+    // `</` would close the script element early (HTML injection into the page
+    // the snippet is pasted into). FSL decodes `\/` to `/` inside strings and
+    // labels, and `</` cannot occur elsewhere except in comments, so this is
+    // source-preserving.
+    fsl.replace(/<\//g, String.raw`<\/`),
     '  </script>',
     '</fsl-instance>',
   ].join('\n');
@@ -260,6 +265,7 @@ export class FslToolbar extends LitElement {
     const destination = this._dest;
     this._openMenu = '';
     if (host === null) { return; }
+    const src = host.fsl || host.source;
     let content: string;
     switch (format) {
     case 'dot': {
@@ -278,17 +284,17 @@ export class FslToolbar extends LitElement {
     break;
     }
     case 'permalink': {
-      content = await permalink_for(host.fsl, permalink_key_for(host) ?? undefined);
+      content = await permalink_for(src, permalink_key_for(host) ?? undefined);
     
     break;
     }
     case 'embed': {
-      content = embed_snippet_for(host.fsl);
+      content = embed_snippet_for(src);
     
     break;
     }
     default: {
-      content = host.fsl;
+      content = src;
     }
     }
     this.dispatchEvent(new CustomEvent('fsl-export', { detail: { format, content, destination }, bubbles: true, composed: true }));
@@ -301,7 +307,7 @@ export class FslToolbar extends LitElement {
    *  buttons only render with a host, so `_host` is non-null here.
    */
   private _fireAction(type: 'fsl-validate' | 'fsl-lint'): void {
-    this.dispatchEvent(new CustomEvent(type, { detail: { fsl: this._host.fsl }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(type, { detail: { fsl: this._host.fsl || this._host.source }, bubbles: true, composed: true }));
   }
 
   private _toggleMenu(which: OpenMenu): void { this._openMenu = this._openMenu === which ? '' : which; }

@@ -130,16 +130,10 @@ export function probable_exits_for<mDT>(m: Machine<mDT>, whichState: StateType):
   // lookup_transition_for.  wstate.to is non-empty only when at least one
   // outbound edge exists, and every outbound edge creates the from-side
   // mapping at construction — so emg is defined whenever the loop runs.
-  const emg: Map<StateType, number> = m._edge_map.get(whichState);
+  const outbound_ids: number[] = m._outbound_edge_ids.get(whichState) ?? [];
+  for (const edgeId of outbound_ids) {
 
-  for (const ws of wstate.to) {
-
-    // wstate.to is built from the same edge set _edge_map indexes, so the
-    // per-target get cannot miss; the guard mirrors the old defensive
-    // .filter(Boolean) and is equally unreachable.
-    const edge: JssmTransition<StateType, mDT> = m._edges[ emg.get(ws) ];
-    /* v8 ignore next */
-    if (!edge) { continue; }
+    const edge: JssmTransition<StateType, mDT> = m._edges[edgeId];
 
     // forced-only exits cannot be reached by transition(), so they are
     // never legal probabilistic outcomes
@@ -221,6 +215,7 @@ function assert_selectable_exit_pool<mDT>(m: Machine<mDT>, whichState: StateType
  */
 export function probabilistic_transition<mDT>(m: Machine<mDT>): boolean {
   const exits: Array<JssmTransition<StateType, mDT>> = probable_exits_for(m, state(m));
+  if (exits.length === 0) { return false; }   // terminal, or forced-only exits: nothing to take
   assert_selectable_exit_pool(m, state(m), exits);
   const selected: JssmTransition<StateType, mDT> = weighted_rand_select(exits, undefined, m._rng);
   return transition(m, selected.to);

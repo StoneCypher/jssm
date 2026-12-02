@@ -332,7 +332,7 @@ function texts(ops: DrawOp[] = [], override_color?: string, halo?: string, heade
     const centered = heading ? ' class="tonal-title" dominant-baseline="central"' : '';
     const italic = flags & 2 ? ' font-style="italic"' : '';
     const outline = halo ? ` stroke="${xml(halo)}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"` : '';
-    return `<text x="${x}" y="${y}"${centered} text-anchor="${anchor}" font-family="${xml(face)}, sans-serif" font-size="${size}" font-weight="${flags & 1 ? 600 : 400}"${italic} fill="${xml(override_color ?? fill)}"${length}${outline}>${xml(op.text)}</text>`;
+    return `<text x="${x}" y="${y}"${centered} text-anchor="${anchor}" font-family="${xml(face)}, sans-serif" font-size="${size}" font-weight="${flags & 1 ? 600 : 400}"${italic} fill="${xml(override_color ?? fill)}"${length}${outline}>${xml(op.text.replace(/\\\\/g, '\\'))}</text>`;
   }).join('');
 }
 

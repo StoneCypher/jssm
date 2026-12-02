@@ -1,7 +1,13 @@
 /** Unescape the XML entities graphviz emits inside <text> content. @internal */
 function xml_unescape(s: string): string {
-  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-          .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  // graphviz writes `-` as `&#45;` and every space after the first in a run as
+  // `&#160;` (a raw U+00A0 in a label stays raw), so map that entity back to a
+  // plain space; decode other numeric references generically; `&amp;` last.
+  return s.replace(/&#160;/g, ' ')
+          .replace(/&#(\d+);/g, (_m, d: string) => String.fromCodePoint(Number(d)))
+          .replace(/&#x([\da-f]+);/gi, (_m, h: string) => String.fromCodePoint(Number.parseInt(h, 16)))
+          .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 }
 
 /** Match one graphviz node group; capture [1] the group body. @internal */

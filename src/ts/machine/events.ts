@@ -273,7 +273,10 @@ export function fire_one<mDT, Ev extends JssmEventName>(
   // once removal happens BEFORE invocation so a throwing handler still
   // gets removed and so re-entrant `on` calls during the handler see
   // the post-removal state.
-  if (entry.once) { unsubscribe_entry(m, set, entry); }
+  if (entry.once) {
+    if (!set.has(entry)) { return; }   // already delivered by a re-entrant fire
+    unsubscribe_entry(m, set, entry);
+  }
 
   try {
     entry.handler(detail);

@@ -150,8 +150,10 @@ export async function cli(argv: string[]): Promise<number> {
   const target  = (codegenCfg.defaultTarget ?? DEFAULT_TARGET) as CodegenTarget;
   const name    = parsed.flags.name as string | undefined;
   const output  = parsed.flags.output as string | undefined;
-  const outDir  = (parsed.flags['out-dir'] as string | undefined) ?? codegenCfg.outDir;
   const stdout  = parsed.flags.stdout === true;
+  const outDirFlag = parsed.flags['out-dir'] as string | undefined;
+  // A configured outDir is only a default: an explicit --output / --stdout wins.
+  const outDir  = outDirFlag ?? (output === undefined && !stdout ? codegenCfg.outDir : undefined);
   const json    = parsed.flags.json === true;
   const certify = parsed.flags.certify === true;
   const budget  = parsed.flags.budget as number | undefined;
@@ -215,6 +217,9 @@ export async function cli(argv: string[]): Promise<number> {
   }
 
   let worstCode = 0;
+  // Same guard as fsl-render (fsl#1955): two inputs sharing a basename map to
+  // one output file; refuse the second rather than silently overwrite.
+  const claimedBy = new Map<string, string>();
   for (const path of inputs) {
     let fsl: string;
     try {
@@ -226,6 +231,13 @@ export async function cli(argv: string[]): Promise<number> {
     }
     const perFileName = name ?? basename(path, extname(path));
     const outPath = join(outDir, basename(path, extname(path)) + '.' + extOf(target));
+    const priorSource = claimedBy.get(outPath);
+    if (priorSource !== undefined) {
+      printErr(`refusing to overwrite ${outPath}: both ${priorSource} and ${path} generate to it — rename an input or use separate --out-dir runs`);
+      worstCode = Math.max(worstCode, 1);
+      continue;
+    }
+    claimedBy.set(outPath, path);
     const code = await generateOne(fsl, path, { ...opts, name: perFileName }, { outputPath: outPath }, { json });
     worstCode = Math.max(worstCode, code);
   }

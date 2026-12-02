@@ -656,6 +656,15 @@ export class FslInstance extends LitElement {
    * Raw machine accessor.  Returns the owned {@link Machine} instance.
    * @throws If accessed before the element has been connected.
    */
+  /** The FSL source the current machine was built from, whichever channel supplied it. */
+  private _source: string | undefined = undefined;
+
+  /**
+   * The FSL the current machine was built from — the attribute, script child,
+   * text content, or a later live edit. Unlike {@link fsl}, never empty once built.
+   */
+  get source(): string { return this._source ?? this.fsl; }
+
   get machine(): Machine<unknown> {
     if (this._machine === undefined) {
       throw new Error('fsl-instance: machine accessed before connection');
@@ -903,8 +912,15 @@ export class FslInstance extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
 
+    // A re-connect (DOM move) keeps the machine it already owns: re-resolving
+    // would reset its state, and throws when a live edit / permalink restore
+    // set `fsl` alongside a script or text-content source.
+    const reconnect = this._machine !== undefined;
+
     // Step 1: resolve FSL source.
-    const resolved = resolve_fsl_source(this, this.fsl);
+    const resolved = reconnect
+      ? { fsl: this._source, provided_count: 1, error: undefined }
+      : resolve_fsl_source(this, this.fsl);
 
     // A permalink-only instance has no declared source, but its own URL segment
     // will supply one asynchronously: FslPermalinkSync (attached in the
@@ -923,9 +939,12 @@ export class FslInstance extends LitElement {
     if (!deferToPermalink) {
       // Step 2: construct the machine.
       // (The resolver guarantees `fsl` is a non-empty string when error is undefined.)
-      const fsl_source = resolved.fsl;
-      this._machine = this._build_machine(fsl_source);
-      this._applyEditorConfig();
+      if (!reconnect) {
+        const fsl_source = resolved.fsl;
+        this._machine = this._build_machine(fsl_source);
+        this._source  = fsl_source;
+        this._applyEditorConfig();
+      }
 
       // Step 3: paint initial host attributes + CSS custom properties.
       this._paint_state_reflection();
@@ -1162,6 +1181,7 @@ export class FslInstance extends LitElement {
 
     // Swap to the new machine and re-bind everything machine-scoped.
     this._machine = next;
+    this._source  = this.fsl;
     this._applyEditorConfig();
     this._paint_state_reflection();
     this._install_event_reemission();

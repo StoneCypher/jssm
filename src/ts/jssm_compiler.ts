@@ -487,15 +487,21 @@ function transitive_members(
   const cached: string[] | undefined = memo.get(group);
   if (cached !== undefined) { return cached; }
 
-  const out: string[] = [];
+  const out : string[]    = [];
+  const seen: Set<string> = new Set();
+  const add = (s: string): void => {
+    if (seen.has(s)) { return; }
+    seen.add(s);
+    out.push(s);
+  };
 
   const group_members: Array<JssmGroupMemberRef> = registry.get(group) ?? [];
   for (const member of group_members) {
     if (member.kind === 'state') {
-      out.push(member.name);
+      add(member.name);
     } else {
       for (const s of transitive_members(registry, member.name, memo)) {
-        out.push(s);
+        add(s);
       }
     }
   }
@@ -933,14 +939,21 @@ function resolve_group_refs<StateType, mDT>(
     if (is_group_ref(node.from)) {
       const group_name: string = node.from.name;
       require_resolvable(group_name);
+      // Only the FIRST arrow segment leaves the group members; any chained
+      // tail (`&g -> c -> d`) must be compiled once, not once per member.
+      const { se: first_tail, ...first_se } = node.se;
       for (const member of transitive_members(registry, group_name, memo)) {
         resolved.push({
           ...node,
+          se             : first_se,
           from           : member as unknown as StateType,
           __decl_id      : this_decl,
           __source_group : group_name,
           __specificity  : membership_distance(registry, member, group_name)
         });
+      }
+      if (first_tail) {
+        resolved.push({ key: 'transition', from: node.se.to, se: first_tail, __decl_id: this_decl });
       }
     } else if (registry.size === 0) {
       // No groups declared anywhere: the decl tag is only ever read by group
@@ -1153,7 +1166,18 @@ function compile_rule_transition_step<StateType, mDT>(
     for (const { name: t, share: t_share } of to_shares) {
 
       const right: JssmTransition<StateType, mDT> = makeTransition(this_se, f, t, true);
-      if (right.kind !== 'none') { apply_list_share(right, t_share, to_is_list, to_has_weights); acc.push(right); }
+      if (right.kind === 'none') {
+        // mirror of the fsl#1950 check below: a back-only arrow (`<-`, `<=`,
+        // `<~`) has no forward edge, so a decoration written BEFORE it lands
+        // in the r_* slots and would be silently dropped
+        const fwd = this_se as { r_probability?: number, r_action?: StateType, r_after?: number };
+        if (fwd.r_probability != null || fwd.r_action != null || fwd.r_after != null) {
+          throw new JssmError(undefined, `A one-way arrow has no forward edge, so a decoration written before it ("${String(from)} 40% ${this_se.kind} ${String(to)}") is discarded; write it after the arrow instead ("${String(from)} ${this_se.kind} 40% ${String(to)}").`);
+        }
+      } else {
+        apply_list_share(right, t_share, to_is_list, to_has_weights);
+        acc.push(right);
+      }
 
       const left: JssmTransition<StateType, mDT> = makeTransition(this_se, t, f, false);
       if (left.kind === 'none') {
@@ -1247,7 +1271,7 @@ function compile_rule_handler<StateType, mDT>(rule: JssmCompileSeStart<StateType
     // narrows away the state-declaration array arm for no-base-to-string
     const language_value = rule.value as string | number;
     const primary_subtag = String(language_value).split(/[-_]/, 1)[0];
-    return { agg_as: 'machine_language', val: reduce_to_639(primary_subtag) };
+    return { agg_as: 'machine_language', val: reduce_to_639(String(language_value)) ?? reduce_to_639(primary_subtag) };
   }
 
   // manually rehandled to make `undefined` as a property safe
@@ -1310,6 +1334,12 @@ function compile_rule_handler<StateType, mDT>(rule: JssmCompileSeStart<StateType
   if (['arrange_declaration', 'arrange_start_declaration',
     'arrange_end_declaration', 'oarrange_declaration',
     'farrange_declaration'].includes(rule.key)) {
+    return { agg_as: rule.key, val: [rule.value] };
+  }
+
+  // one-per-machine attributes whose grammar also admits a bracketed list:
+  // wrap so the aggregation loop counts STATEMENTS, not list members
+  if ((rule.key === 'machine_comment') || (rule.key === 'machine_license')) {
     return { agg_as: rule.key, val: [rule.value] };
   }
 
@@ -1711,8 +1741,12 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
   // rather than the flat name array an unweighted declaration produces.
   // Narrow on that shape here so both forms reach `start_states` as plain
   // names, and expose the declared weights separately for the Machine.
-  const raw_starts   : Array<StateType | JssmWeightedList> = results.start_states,
-        weighted_start: JssmWeightedList | undefined =
+  const raw_starts   : Array<StateType | JssmWeightedList> = results.start_states;
+  if (raw_starts.length > 1 && raw_starts.some(is_weighted_list)) {
+    throw new JssmError(undefined, 'A weighted start_states declaration must be the only start_states declaration',
+      { source_location: nth_matching_loc(tree, (n) => n.key === 'start_states', 2) });
+  }
+  const weighted_start: JssmWeightedList | undefined =
           (raw_starts.length === 1 && is_weighted_list(raw_starts[0])) ? raw_starts[0] : undefined;
 
   const start_names: Array<StateType> = weighted_start
@@ -1769,6 +1803,22 @@ function compile<StateType, mDT>(tree: JssmParseTree<StateType, mDT>): JssmGener
     if (group_hooks.size > 0) { result_cfg.group_hooks = group_hooks; }
     if (state_hooks.size > 0) { result_cfg.state_hooks = state_hooks; }
   }
+
+  // `property:` bindings are per-state; a state-class default block or a
+  // group metadata block has no single state to bind to.
+  const reject_class_property = (items: Array<any>, where: string): void => {        // TODO FIXME no any
+    const bad = items.find(i => i && i.key === 'state_property');
+    if (bad) {
+      throw new JssmError(undefined,
+        `A property binding (property: ${bad.name} ...) may only appear in a single state's declaration (state Name: { ... }), not in ${where}`,
+        { source_location: bad.loc });
+    }
+  };
+  for (const k of ['default_state_config', 'default_start_state_config', 'default_end_state_config',
+                   'default_hooked_state_config', 'default_terminal_state_config', 'default_active_state_config']) {
+    reject_class_property(results[k], `a ${k.replace(/^default_|_config$/g, '')}: {} block`);
+  }
+  for (const gm of results.group_metadata) { reject_class_property(gm.declarations, `the group block state &${gm.group}: {}`); }
 
   const oneOnlyKeys: Array<string> = [
     'graph_layout', 'graph_bg_color', 'machine_name', 'machine_version',

@@ -1311,6 +1311,23 @@ function compare(a: FslContainer, b: FslContainer): -1 | 0 | 1 {
  *    compare_snapshots([1, 2], [1, 3])   // → -1
  *    compare_snapshots(1, 'a')           // → -1   (number rank precedes string)
  */
+// Total order over any leaf value a list/map VALUE may hold (not just the
+// finite-number/string keys scalar_compare is written for): by type first,
+// then NaN after every other number, so compare() === 0 iff deep_equal().
+const LEAF_TYPE_RANK: Readonly<Record<string, number>> = Object.freeze({ undefined: 0, object: 1, boolean: 2, number: 3, string: 4 });
+function leaf_compare(a: unknown, b: unknown): -1 | 0 | 1 {
+  const ra = LEAF_TYPE_RANK[typeof a] ?? 5;
+  const rb = LEAF_TYPE_RANK[typeof b] ?? 5;
+  if (ra !== rb) { return ra < rb ? -1 : 1; }
+  if (typeof a === 'number' && typeof b === 'number') {
+    const a_nan = Number.isNaN(a), b_nan = Number.isNaN(b);
+    if (a_nan || b_nan) { return a_nan === b_nan ? 0 : (a_nan ? 1 : -1); }
+  }
+  if ((a as Scalar) < (b as Scalar)) { return -1; }
+  if ((a as Scalar) > (b as Scalar)) { return 1;  }
+  return 0;
+}
+
 function compare_snapshots(a: unknown, b: unknown): -1 | 0 | 1 {
 
   const ra = type_rank(a);
@@ -1318,7 +1335,7 @@ function compare_snapshots(a: unknown, b: unknown): -1 | 0 | 1 {
   if (ra !== rb) { return ra < rb ? -1 : 1; }
 
   if (ra === RANK_SCALAR) {
-    return scalar_compare(a as Scalar, b as Scalar);
+    return leaf_compare(a, b);
   }
 
   if (ra === RANK_ARRAY) {

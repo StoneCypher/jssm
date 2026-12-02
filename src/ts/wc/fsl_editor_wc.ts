@@ -80,6 +80,8 @@ export class FslEditor extends LitElement {
   private _applyingProp = false;
   /** Write-back listener for a bound parent host, or null when standalone. */
   private _onChange: ((e: Event) => void) | null = null;
+  /** Detaches the host `fsl-machine-rebuilt` mirror, or null when standalone. */
+  private _offRebuilt: (() => void) | null = null;
 
   /** The theme bundle for the current `theme` value. */
   private _themeExt() { return this.theme === 'dark' ? darkEditorTheme : lightEditorTheme; }
@@ -94,12 +96,20 @@ export class FslEditor extends LitElement {
    */
   connectedCallback(): void {
     super.connectedCallback();
+    // Re-mount after a DOM move: disconnectedCallback destroyed the view, and
+    // Lit only ever calls firstUpdated once.
+    if (this.hasUpdated && this._view === null) { this._mount(); }
     const host = closest_wc(this, 'instance') as FslEditorHost | null;
     if (!host) { return; }
     if (host.fsl) { this.fsl = host.fsl; }
     const handler = (e: Event): void => { host.fsl = (e as CustomEvent<FslEditorChangeDetail>).detail.fsl; };
     this._onChange = handler;
     this.addEventListener('change', handler);
+    // Host-side source changes (permalink restore, programmatic `fsl` writes)
+    // rebuild the machine; mirror them so the editor shows what is running.
+    const onRebuilt = (): void => { if (host.fsl !== this.fsl) { this.fsl = host.fsl; } };
+    host.addEventListener('fsl-machine-rebuilt', onRebuilt);
+    this._offRebuilt = (): void => { host.removeEventListener('fsl-machine-rebuilt', onRebuilt); };
   }
 
   /**
@@ -107,7 +117,10 @@ export class FslEditor extends LitElement {
    * feature is seeded into its own {@link Compartment} from the matching
    * property, so later property changes reconfigure just that slice.
    */
-  protected firstUpdated(): void {
+  protected firstUpdated(): void { this._mount(); }
+
+  /** Create the CodeMirror view inside the shadow `[part="editor"]` container. */
+  private _mount(): void {
     const parent = this.renderRoot.querySelector('[part="editor"]');
     this._view = new EditorView({
       state: EditorState.create({
@@ -171,6 +184,7 @@ export class FslEditor extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     if (this._onChange) { this.removeEventListener('change', this._onChange); this._onChange = null; }
+    if (this._offRebuilt) { this._offRebuilt(); this._offRebuilt = null; }
     if (this._view) { this._view.destroy(); this._view = null; }
   }
 

@@ -53,7 +53,8 @@ function parse_tape(text: string): StimulusTape {
   let header: TapeHeader;
   try { header = JSON.parse(lines[0]); }
   catch { throw new ReplayError('malformed_tape', 'header line is not valid JSON'); }
-  if (typeof header.fsl_tape !== 'number' || typeof header.machine !== 'object' || header.machine === null) {
+  if (typeof header !== 'object' || header === null
+      || typeof header.fsl_tape !== 'number' || typeof header.machine !== 'object' || header.machine === null) {
     throw new ReplayError('malformed_tape', 'header missing fsl_tape/machine');
   }
   if (header.fsl_tape > SUPPORTED_TAPE_VERSION) {
@@ -67,6 +68,7 @@ function parse_tape(text: string): StimulusTape {
     let s: { op?: unknown; name?: unknown; data?: unknown };
     try { s = JSON.parse(lines[i]); }
     catch { throw new ReplayError('malformed_tape', 'stimulus line is not valid JSON', step); }
+    if (typeof s !== 'object' || s === null) { throw new ReplayError('malformed_tape', 'stimulus line is not a JSON object', step); }
     if (s.op === 'action' || s.op === 'transition') {
       if (typeof s.name !== 'string') throw new ReplayError('malformed_tape', `${s.op} missing name`, step);
       stimuli.push('data' in s ? { op: s.op, name: s.name, data: s.data } : { op: s.op, name: s.name });

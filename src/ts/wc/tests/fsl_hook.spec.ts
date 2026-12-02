@@ -358,9 +358,11 @@ describe('wrap_user_handler', () => {
         make_spec(() => ret),
         { state: () => 'a' },
       );
-      const out = wrapped({ data: 7 }) as { pass: boolean; data: number };
+      const out = wrapped({ data: 7 }) as { pass: boolean; data?: number };
       expect(out.pass).toBe(true);
-      expect(out.data).toBe(7);
+      // an untouched proxy carries no data override, so the data passed with
+      // the transition is committed rather than the pre-transition value
+      expect('data' in out).toBe(false);
     }
   });
 

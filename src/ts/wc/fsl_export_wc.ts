@@ -5,7 +5,7 @@ import { machine_to_dot } from '../jssm_viz.js';
 import type { Machine } from '../jssm.js';
 
 /** Host the export reads from. */
-interface ExportHost extends HTMLElement { fsl: string; machine: Machine<unknown>; }
+interface ExportHost extends HTMLElement { fsl: string; source?: string; machine: Machine<unknown>; }
 
 /** Supported export formats. */
 export type FslExportFormat = 'dot' | 'json' | 'fsl';
@@ -54,7 +54,7 @@ export class FslExport extends LitElement {
     } else if (format === 'json') {
       content = JSON.stringify(this._host.machine.serialize(), null, 2);
     } else {
-      content = this._host.fsl;
+      content = this._host.fsl || this._host.source;
     }
     this.dispatchEvent(new CustomEvent('fsl-export', { detail: { format, content }, bubbles: true, composed: true }));
   }

@@ -227,7 +227,10 @@ describe('state declarations surface in the render', () => {
 
             const hidden_features = node_features_for(hidden, name);
             expect(hidden_features).toBeDefined();
-            expect(hidden_features).not.toContain('label=');
+            // an explicit empty label: with no label attribute graphviz falls
+            // back to the node id and still draws text (bug-sweep B-V9)
+            expect(hidden_features).toContain('label=""');
+            expect(hidden_features).not.toContain(`label="${name}"`);
 
           }
 

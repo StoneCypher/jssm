@@ -309,6 +309,7 @@ export function wrap_user_handler(
   const user = spec.user_handler;
 
   return (ctx: RawHookContext): unknown => {
+    const before = ctx.data;
     const proxy  = make_hook_proxy(ctx, machine);
     const result = user(proxy);
 
@@ -316,7 +317,10 @@ export function wrap_user_handler(
       return false;
     }
 
-    return { pass: true, data: proxy.data };
+    // Only claim the data channel when the handler actually assigned m.data;
+    // echoing the pre-transition data back would overwrite the transition's
+    // own payload (next_data) with the stale value.
+    return proxy.data === before ? { pass: true } : { pass: true, data: proxy.data };
   };
 
 }

@@ -50,10 +50,12 @@ function replay(source: string, tape: StimulusTape): ReplayResult {
   const steps: ReplayStep[] = [];
   for (const [index, s] of tape.stimuli.entries()) {
     let accepted: boolean;
+    // arity matters: an explicit `undefined` data argument overwrites the
+    // machine's data (fsl#1264), so a stimulus without `data` must omit it.
     if (s.op === 'action') {
-      accepted = machine.action(s.name, s.data);
+      accepted = ('data' in s) ? machine.action(s.name, s.data) : machine.action(s.name);
     } else if (s.op === 'transition') {
-      accepted = machine.transition(s.name, s.data);
+      accepted = ('data' in s) ? machine.transition(s.name, s.data) : machine.transition(s.name);
     } else { // timer
       if (pending === null) {
         throw new ReplayError('no_pending_timer', 'timer with no pending timeout', index);

@@ -128,8 +128,10 @@ export async function cli(argv: string[]): Promise<number> {
 
   const target    = config.render.defaultTarget;
   const output    = parsed.flags.output as string | undefined;
-  const outDir    = (parsed.flags['out-dir'] as string | undefined) ?? config.render.outDir;
   const stdout    = parsed.flags.stdout === true;
+  const outDirFlag = parsed.flags['out-dir'] as string | undefined;
+  // A configured outDir is only a default: an explicit --output / --stdout wins.
+  const outDir    = outDirFlag ?? (output === undefined && !stdout ? config.render.outDir : undefined);
   const width     = config.render.width;
   const height    = config.render.height;
   const scale     = config.render.scale;

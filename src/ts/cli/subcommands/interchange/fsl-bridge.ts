@@ -135,6 +135,12 @@ export interface FslRenderResult {
 export function modelToFsl(model: InterchangeModel): FslRenderResult {
   const lines: string[] = [];
 
+  // Carry the start state(s); otherwise the re-imported machine starts at the
+  // first edge's source, not where the original started.
+  if (model.start_states !== undefined && model.start_states.length > 0) {
+    lines.push(`start_states: [${model.start_states.map(quoteState).join(' ')}];`);
+  }
+
   const connected = new Set<string>();
   for (const edge of model.edges) {
     connected.add(edge.from);

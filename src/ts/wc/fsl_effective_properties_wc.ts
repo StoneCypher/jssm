@@ -41,6 +41,12 @@ export class FslEffectiveProperties extends LitElement {
   /** Unsubscribe callback from the host machine's `transition` subscription. */
   private _sub: (() => void) | null = null;
 
+  /** Bumped on every connect/disconnect so a stale deferred bind is dropped. */
+  private _connection = 0;
+
+  /** Detaches the host `fsl-machine-rebuilt` listener. */
+  private _unbind_rebuild: (() => void) | null = null;
+
   /**
    * Resolved property entries (`[name, stringified value]`) for the current
    * state, or `null` before the panel has bound to a host machine.
@@ -61,12 +67,26 @@ export class FslEffectiveProperties extends LitElement {
       return;
     }
     this._host = host;
+    const connection = ++this._connection;
 
     void customElements.whenDefined('fsl-instance').then(() => {
-      if (this._host !== host) {
+      if (this._host !== host || this._connection !== connection) {
         return;
       }
-      this._sub = host.machine.on('transition', () => this._refresh(host));
+      const subscribe = (): (() => void) => host.machine.on('transition', () => this._refresh(host));
+      // `sub` is always live while this listener is bound: disconnect removes
+      // the listener before it clears `_sub`.
+      let sub = subscribe();
+      this._sub = sub;
+      // #1387 live rebuild replaces host.machine: move the subscription over.
+      const on_rebuild = (): void => {
+        sub();
+        sub       = subscribe();
+        this._sub = sub;
+        this._refresh(host);
+      };
+      host.addEventListener('fsl-machine-rebuilt', on_rebuild);
+      this._unbind_rebuild = (): void => { host.removeEventListener('fsl-machine-rebuilt', on_rebuild); };
       this._refresh(host);   // initial snapshot
       return;
     });
@@ -79,10 +99,12 @@ export class FslEffectiveProperties extends LitElement {
    */
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._connection++;
     if (this._sub !== null) {
       this._sub();
       this._sub = null;
     }
+    if (this._unbind_rebuild !== null) { this._unbind_rebuild(); this._unbind_rebuild = null; }
     this._host = null;
   }
 
