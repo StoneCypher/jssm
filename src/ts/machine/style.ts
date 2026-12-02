@@ -193,6 +193,14 @@ function apply_state_style_key(state_style: JssmStateConfig, key: JssmStateStyle
       return;
     }
 
+    case 'image': {
+      if (state_style.image !== undefined) {
+        throw new JssmError(machine, `cannot redefine 'image' in state_style_condense, already defined`);
+      }
+      state_style.image = (key as any).value;
+      return;
+    }
+
     default: {
       // TODO do that <never> trick to assert this list is complete
       throw new JssmError(machine, `unknown state style key in condense: ${(key as any).key}`);

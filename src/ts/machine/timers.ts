@@ -25,7 +25,7 @@ import { fire } from './events.js';
 // module, so this is an ESM cycle; it is safe because both sides only reach
 // the other's bindings inside function bodies (the timer callback below, the
 // commit tail of transition_impl), never at module evaluation.
-import { go } from './transition.js';
+import { go, force_transition } from './transition.js';
 
 type StateType = string;
 
@@ -108,7 +108,14 @@ export function set_state_timeout<mDT>(m: Machine<mDT>, next_state: StateType, a
 
       fire(m, 'timeout', { from: from_state, to: next_state, after_time });
 
-      go(m, next_state);
+      // dispatch along the timed edge itself: an `after` clause on a
+      // forced-only arrow (`a after 1s ~> b`) must still fire
+      const mapped = m._after_mapping.get(from_state);
+      if ((mapped !== undefined) && (mapped[0] === next_state) && m._after_forced.has(from_state)) {
+        force_transition(m, next_state);
+      } else {
+        go(m, next_state);
+      }
     },
 
     after_time

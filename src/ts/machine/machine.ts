@@ -390,6 +390,7 @@ class Machine<mDT> {
   _created        : number;
 
   _after_mapping : Map<string, [string, number]>;
+  _after_forced  : Set<string>;   // from-states whose `after` edge is a forced-only arrow
 
   _timeout_source       : ( f: () => void, a: number ) => number;
   _clear_timeout_source : ( h: number ) => void;
@@ -705,6 +706,7 @@ class Machine<mDT> {
     this._timeout_target_time           = undefined;
 
     this._after_mapping                 = new Map();
+    this._after_forced                  = new Set();
 
     this._event_handlers                = new Map();
     this._event_listener_count          = 0;
@@ -835,7 +837,8 @@ class Machine<mDT> {
 
       // set up the after mapping, if any
       if (tr.after_time) {
-        this._after_mapping.set(tr.from, [tr.to, tr.after_time])
+        this._after_mapping.set(tr.from, [tr.to, tr.after_time]);
+        if (tr.forced_only) { this._after_forced.add(tr.from); } else { this._after_forced.delete(tr.from); }
       }
 
       // set up the mapping, so that edges can be looked up by endpoint pairs
@@ -3742,7 +3745,11 @@ function deserialize<mDT>(machine_string: string, ser: JssmSerialization<mDT>): 
     );
   }
 
-  const machine  = from(machine_string, { data: ser.data, history: ser.history_capacity });
+  const machine  = from(machine_string, {
+    data    : ser.data,
+    history : ser.history_capacity,
+    ...(ser.vals && { vals: ser.vals })
+  });
   machine._state    = ser.state;
   machine._state_id = machine._state_interner.id_of(ser.state) ?? NaN;
 

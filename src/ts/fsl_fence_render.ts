@@ -125,6 +125,19 @@ export async function render_fence_html(
     return wrap(desc, [error_box(source, message)]);
   }
 
+  try {
+    return wrap(desc, await render_parts(source, desc, machine, opts));
+  } catch (error) {
+    /* v8 ignore next */
+    const message = error instanceof Error ? error.message : String(error);
+    return wrap(desc, [error_box(source, message)]);
+  }
+
+}
+
+/** Render every part of a parsed fence; may throw on a graphviz/raster failure. @internal */
+async function render_parts(source: string, desc: FenceDescriptor, machine: ReturnType<typeof sm>, opts: FenceRenderOptions): Promise<string[]> {
+
   const svg          = await fsl_to_svg_string(source);
   const fills        = extract_state_fills(svg);
   const state_colors = state_colors_by_name(state_svg_label_texts(machine), fills);
@@ -155,7 +168,7 @@ export async function render_fence_html(
     chunks.push('<div class="fsl-footer"></div>');
   }
 
-  return wrap(desc, chunks);
+  return chunks;
 
 }
 
@@ -169,21 +182,27 @@ function wrap(desc: FenceDescriptor, chunks: string[]): string {
   return `<div class="fsl-fence"${style_attr}>${chunks.join('')}</div>`;
 }
 
+/** Base64 without spreading the whole buffer into one call (V8 caps argument count near 125k). @internal */
+function bytes_to_base64(bytes: Uint8Array): string {
+  if (typeof Buffer !== 'undefined') { return Buffer.from(bytes).toString('base64'); }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x80_00) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x80_00));
+  }
+  return btoa(bin);
+}
+
 /** Render the image part in the descriptor's format. @internal */
 async function image_html(source: string, svg: string, desc: FenceDescriptor): Promise<string> {
-  if (desc.format === 'svg') { return svg; }
+  // spec §4.6: with width=/height= set, the diagram fits within the block
+  const fit = (desc.width === null && desc.height === null) ? '' : ' style="max-width:100%;max-height:100%;height:auto"';
+  if (desc.format === 'svg') { return fit === '' ? svg : svg.replace(/<svg\b/, () => `<svg${fit}`); }
   if (desc.format === 'gif') {
     const gif_bytes = await render_fence_gif(source, {});
-    const gif_b64 = (typeof Buffer === 'undefined')
-      ? btoa(String.fromCharCode(...gif_bytes))
-      : Buffer.from(gif_bytes).toString('base64');
-    return `<img class="fsl-image" src="data:image/gif;base64,${gif_b64}" alt="FSL state machine walk"/>`;
+    return `<img class="fsl-image"${fit} src="data:image/gif;base64,${bytes_to_base64(gif_bytes)}" alt="FSL state machine walk"/>`;
   }
   const bytes = await rasterize(svg, desc.format, {});
-  const b64 = (typeof Buffer === 'undefined')
-    ? btoa(String.fromCharCode(...bytes))
-    : Buffer.from(bytes).toString('base64');
-  return `<img class="fsl-image" src="data:image/${desc.format};base64,${b64}" alt="FSL state machine"/>`;
+  return `<img class="fsl-image"${fit} src="data:image/${desc.format};base64,${bytes_to_base64(bytes)}" alt="FSL state machine"/>`;
 }
 
 /**
@@ -214,7 +233,19 @@ export async function transform_markdown(
     // never matched one) — restated so the tick run and the info text cannot
     // exchange characters, which the old form let an all-backtick line
     // exploit into polynomial backtracking.
-    const open = lines[i].match(/^(`{3,})((?:[^`\n\r\u{2028}\u{2029}].*)?)$/u);
+    const line = lines[i].replace(/\r$/, '');   // CRLF documents: match without the CR
+    // A ~~~ fence is not ours, but its content is literal: copy it through
+    // to its closing fence so an fsl example inside is never rendered.
+    const tilde = /^(~{3,})/.exec(line);
+    if (tilde !== null) {
+      const tilde_close = new RegExp('^~{' + tilde[1].length + String.raw`,}\s*$`);
+      let k = i + 1;
+      while (k < lines.length && !tilde_close.test(lines[k])) { k += 1; }
+      out.push(...lines.slice(i, Math.min(k + 1, lines.length)));
+      i = k + 1;
+      continue;
+    }
+    const open = line.match(/^(`{3,})((?:[^`\n\r\u{2028}\u{2029}].*)?)$/u);
     if (open === null) { out.push(lines[i]); i += 1; continue; }
 
     const ticks = open[1];
@@ -222,13 +253,16 @@ export async function transform_markdown(
     const body: string[] = [];
     let j = i + 1;
     const close_re = new RegExp('^`{' + ticks.length + String.raw`,}\s*$`);
-    while (j < lines.length && !close_re.test(lines[j])) { body.push(lines[j]); j += 1; }
+    while (j < lines.length && !close_re.test(lines[j])) { body.push(lines[j].replace(/\r$/, '')); j += 1; }
 
     if (fsl_fence_lang(info) === null) {
       // not ours: pass the whole block through untouched (including close fence if any)
       out.push(...lines.slice(i, Math.min(j + 1, lines.length)));
     } else {
-      out.push(await render_fence_html(body.join('\n'), info, opts));
+      // A blank line would end the CommonMark HTML block mid-fence; encode the
+      // newline before any blank line as a character reference instead.
+      const rendered = await render_fence_html(body.join('\n'), info, opts);
+      out.push(rendered.replace(/\n(?=[ \t]*\n)/g, '&#10;'));
     }
     i = j + 1;
   }

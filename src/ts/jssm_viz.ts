@@ -284,7 +284,7 @@ function render_safe_url(raw: string): string {
  *  @internal
  */
 function undoublequote(txt: string): string {
-  return txt.replace(/\\"/g, '"');
+  return txt.replace(/\\(["\\])/g, '$1');
 }
 
 
@@ -824,7 +824,11 @@ function state_node_line<T>(u_jssm: jssm.Machine<T>, s: string, state_index: Map
     .map(r => `${r[0]}="${r[1]}"`)
     .join(' ');
 
-  return `${node_of(s, state_index)} [${features}];`;
+  // An omitted `label` makes graphviz fall back to `\N` (the node id, i.e.
+  // the slug), so a hidden label must be emitted as an explicit empty one.
+  const hidden = hide_state_labels ? `label=""${features ? ' ' : ''}` : '';
+
+  return `${node_of(s, state_index)} [${hidden}${features}];`;
 
 }
 
@@ -947,9 +951,12 @@ function text_color(kind: StateKind, suffix: string): string {
  */
 function colored_label<T>(tr: JssmTransition<string, T> | undefined, which: 'headlabel' | 'taillabel', color: string): string {
   if (!tr) { return ''; }
-  const text = [tr.name, format_probability(tr.probability), tr.action].filter(Boolean).join('<br/>');
-  if (!text) { return ''; }
-  const body = color ? `<<font color="${color}">${text}</font>>` : `"${text}"`;
+  const parts = [tr.name, format_probability(tr.probability), tr.action].filter(Boolean).map(String);
+  if (parts.length === 0) { return ''; }
+  const html = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const body = color
+    ? `<<font color="${color}">${parts.map(html).join('<br/>')}</font>>`
+    : `"${doublequote(parts.join('\n'))}"`;
   return `${which}=${body};`;
 }
 

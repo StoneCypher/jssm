@@ -233,7 +233,8 @@ type JssmSerialization<DataType> = {
   state            : StateType,
   history          : [string, DataType][],
   history_capacity : number,
-  data             : DataType
+  data             : DataType,
+  vals?            : { [name: string]: unknown }
 
 };
 

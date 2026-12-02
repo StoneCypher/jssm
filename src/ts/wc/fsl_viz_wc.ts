@@ -177,6 +177,9 @@ export class FslViz extends LitElement {
    */
   private _host_unbind: (() => void) | null = null;
 
+  /** Bumped on every connect/disconnect so a stale deferred bind is dropped. */
+  private _connection = 0;
+
   /**
    * Lit lifecycle hook. Triggers an async SVG render whenever `fsl` or
    * `engine` change — but only in standalone mode.  In nested mode the
@@ -212,9 +215,13 @@ export class FslViz extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
 
+    const connection = ++this._connection;
     const host = closest_wc(this, 'instance') as FslInstanceHost | null;
     if (host === null) {
-      return;   // standalone: existing behavior, willUpdate handles render
+      // standalone: willUpdate handles render on change. On a re-connect the
+      // disconnect invalidated any in-flight render, so restart it.
+      if (this.hasUpdated) { void this._renderSvg(); }
+      return;
     }
 
     // Conflicting-configuration feedback: nested viz with its own `fsl`
@@ -234,7 +241,7 @@ export class FslViz extends LitElement {
       // Re-check the host is still attached and the viz still belongs to
       // it — disconnection between the deferred resolution and now is
       // legal and should not error.
-      if (this._parent_host !== host) { return; }
+      if (this._parent_host !== host || this._connection !== connection) { return; }
       let sub: () => void;
       try {
         sub = host.machine.on('transition', () => { void this._rerenderFromHostMachine(); });
@@ -275,6 +282,7 @@ export class FslViz extends LitElement {
    */
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._connection++;
     this._render_revision++;
     if (this._parent_sub !== null) {
       this._parent_sub();
@@ -394,6 +402,7 @@ export class FslViz extends LitElement {
       (el as SVGElement).style.removeProperty('fill');
       (el as SVGElement).style.removeProperty('stroke');
       (el as SVGElement).style.removeProperty('opacity');
+      (el as SVGElement).style.removeProperty('stroke-width');
     });
   }
 

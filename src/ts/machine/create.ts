@@ -174,6 +174,7 @@ export function serialize<mDT>(m: Machine<mDT>, comment?: string  ): JssmSeriali
     history          : m._history.toArray(),
     history_capacity : m._history.capacity,
     timestamp        : m._time_source(),
+    vals             : Object.fromEntries(m._val_values),
 
   };
 

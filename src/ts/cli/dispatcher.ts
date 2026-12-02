@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { join, extname } from 'node:path';
 import { spawn } from 'node:child_process';
+import { constants as os_constants } from 'node:os';
 
 const IS_WINDOWS = process.platform === 'win32';
 const PATH_SEP   = IS_WINDOWS ? ';' : ':';
@@ -200,7 +201,12 @@ export async function invokeBySpawn(pluginPath: string, argv: string[]): Promise
     // signal-kill; for a CLI dispatcher the parent is almost always also
     // dying from the same signal in that case, so we don't try to invent
     // a synthetic code.
-    child.on('exit', (code) => resolve(code));
+    // A signal-killed child reports code === null; map it to the shell
+    // convention 128 + signo so the dispatcher never reports success for it.
+    child.on('exit', (code, signal) => resolve(
+      // Node reports exactly one of code / signal, so signal is set here.
+      code ?? 128 + os_constants.signals[signal],
+    ));
     child.on('error', (err) => {
       process.stderr.write(`fsl: error: failed to spawn plugin: ${err.message}\n`);
       resolve(2);

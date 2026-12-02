@@ -363,12 +363,11 @@ export function transition_impl<mDT>(m: Machine<mDT>, newStateOrAction: StateTyp
       // events, and after-timer all reflect the override.  Last writer wins.
       // StoneCypher/fsl#1947
       if (hook_args.to !== newState) {
-        const override_id = m._state_interner.id_of(hook_args.to);
-        if (override_id === undefined) {
+        if (!m._states.has(hook_args.to)) {
           throw new JssmError(m, `A hook overrode the transition destination to '${hook_args.to}', which is not a state in this machine`);
         }
         newState   = hook_args.to;
-        newStateId = override_id;
+        newStateId = m._state_interner.id_of(hook_args.to);
       }
 
       if (m._history_length) {
@@ -871,6 +870,10 @@ export function override<mDT>(m: Machine<mDT>, newState: StateType, newData?: mD
       // An override is still a real state change that may cross group/state
       // boundaries, so its boundary-hook actions fire too (depth-bounded).
       fire_boundary_actions(m, fromState, newState);
+      // ...and, like transition_impl and deserialize, it leaves the old
+      // state's `after` timer behind and arms the new state's own.
+      clear_state_timeout(m);
+      auto_set_state_timeout(m);
     } else {
       throw new JssmError(m, `Cannot override state to "${newState}", a state that does not exist`);
     }

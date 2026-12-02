@@ -395,6 +395,7 @@ JsNumericLiteral "number"
   / '𝜋'                              { return Math.PI; }
   / 'π'                              { return Math.PI; }
   / 'EulerNumber'                    { return Math.E; }
+  / 'EulerConstant'                  { return 0.57721566490153286060; }
   / 'E'                              { return Math.E; }
   / 'e'                              { return Math.E; }
   / 'Ɛ'                              { return Math.E; }
@@ -416,7 +417,6 @@ JsNumericLiteral "number"
   / '𝜙'                              { return 1.61803398874989484820; }
   / 'ϕ'                              { return 1.61803398874989484820; }
   / 'φ'                              { return 1.61803398874989484820; }
-  / 'EulerConstant'                  { return 0.57721566490153286060; }
   / 'γ'                              { return 0.57721566490153286060; }            // greek small letter gamma U+03B3
   / '𝛾'                              { return 0.57721566490153286060; }            // mathematical italic small gamma U+1D6FE
 
@@ -532,7 +532,7 @@ SvgColorLabel
   / 'darkkhaki'            { return '#bdb76bff'; }              / 'DarkKhaki'            { return '#bdb76bff'; }
   / 'darkmagenta'          { return '#8b008bff'; }              / 'DarkMagenta'          { return '#8b008bff'; }
   / 'darkolivegreen'       { return '#556b2fff'; }              / 'DarkOliveGreen'       { return '#556b2fff'; }
-  / 'darkorange'           { return '#ff8c00ff'; }              / 'Darkorange'           { return '#ff8c00ff'; }
+  / 'darkorange'           { return '#ff8c00ff'; }              / 'DarkOrange'           { return '#ff8c00ff'; }              / 'Darkorange'           { return '#ff8c00ff'; }
   / 'darkorchid'           { return '#9932ccff'; }              / 'DarkOrchid'           { return '#9932ccff'; }
   / 'darkred'              { return '#8b0000ff'; }              / 'DarkRed'              { return '#8b0000ff'; }
   / 'darksalmon'           { return '#e9967aff'; }              / 'DarkSalmon'           { return '#e9967aff'; }
@@ -600,7 +600,7 @@ SvgColorLabel
   / 'mediumaquamarine'     { return '#66cdaaff'; }              / 'MediumAquaMarine'     { return '#66cdaaff'; }
   / 'mediumblue'           { return '#0000cdff'; }              / 'MediumBlue'           { return '#0000cdff'; }
   / 'mediumorchid'         { return '#ba55d3ff'; }              / 'MediumOrchid'         { return '#ba55d3ff'; }
-  / 'mediumpurple'         { return '#9370d8ff'; }              / 'MediumPurple'         { return '#9370d8ff'; }
+  / 'mediumpurple'         { return '#9370dbff'; }              / 'MediumPurple'         { return '#9370dbff'; }
   / 'mediumseagreen'       { return '#3cb371ff'; }              / 'MediumSeaGreen'       { return '#3cb371ff'; }
   / 'mediumslateblue'      { return '#7b68eeff'; }              / 'MediumSlateBlue'      { return '#7b68eeff'; }
   / 'mediumspringgreen'    { return '#00fa9aff'; }              / 'MediumSpringGreen'    { return '#00fa9aff'; }
@@ -625,7 +625,7 @@ SvgColorLabel
   / 'palegoldenrod'        { return '#eee8aaff'; }              / 'PaleGoldenRod'        { return '#eee8aaff'; }
   / 'palegreen'            { return '#98fb98ff'; }              / 'PaleGreen'            { return '#98fb98ff'; }
   / 'paleturquoise'        { return '#afeeeeff'; }              / 'PaleTurquoise'        { return '#afeeeeff'; }
-  / 'palevioletred'        { return '#d87093ff'; }              / 'PaleVioletRed'        { return '#d87093ff'; }
+  / 'palevioletred'        { return '#db7093ff'; }              / 'PaleVioletRed'        { return '#db7093ff'; }
   / 'papayawhip'           { return '#ffefd5ff'; }              / 'PapayaWhip'           { return '#ffefd5ff'; }
   / 'peachpuff'            { return '#ffdab9ff'; }              / 'PeachPuff'            { return '#ffdab9ff'; }
   / 'peru'                 { return '#cd853fff'; }              / 'Peru'                 { return '#cd853fff'; }
@@ -633,6 +633,7 @@ SvgColorLabel
   / 'plum'                 { return '#dda0ddff'; }              / 'Plum'                 { return '#dda0ddff'; }
   / 'powderblue'           { return '#b0e0e6ff'; }              / 'PowderBlue'           { return '#b0e0e6ff'; }
   / 'purple'               { return '#800080ff'; }              / 'Purple'               { return '#800080ff'; }
+  / 'rebeccapurple'        { return '#663399ff'; }              / 'RebeccaPurple'        { return '#663399ff'; }
   / 'red'                  { return '#ff0000ff'; }              / 'Red'                  { return '#ff0000ff'; }
   / 'rosybrown'            { return '#bc8f8fff'; }              / 'RosyBrown'            { return '#bc8f8fff'; }
   / 'royalblue'            { return '#4169e1ff'; }              / 'RoyalBlue'            { return '#4169e1ff'; }
@@ -788,7 +789,7 @@ TimeType
 
 
 ArrowAfter
-  = 'after' WS value:NonNegNumber WS? timescale:TimeType? { return value * (timescale || 1000); }
+  = 'after' WS value:NonNegNumber WS? timescale:(t:TimeType !AtomLetter { return t; })? { return value * (timescale || 1000); }
 
 
 
