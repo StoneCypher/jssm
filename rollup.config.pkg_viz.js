@@ -1,9 +1,9 @@
 // Externalized jssm-viz package bundles — same input graph as
 // rollup.config.viz.js and the rollup.config.wc.*.js configs, but emitted
 // into packages/jssm-viz/dist with jssm CORE left external.  Where the
-// embedded bundles inline core (or externalize it to the old `jssm/viz` /
-// `jssm` subpaths), these rewrite the cross-package module ids to the
-// package names of the v6 workspace split (`jssm`, `jssm-viz`), so the
+// embedded bundles inline core, these rewrite the cross-package module ids
+// to the package names of the v6 workspace split (`jssm`, `jssm-viz`) — the
+// same ids the embedded wc configs now externalize to (#1010) — so the
 // emitted files resolve against the consumer's installed copies at runtime.
 //
 // Purely additive: the legacy embedded bundles keep building unchanged from
@@ -78,8 +78,8 @@ function externalize_core_as_jssm() {
 
 /**
  * Rewrites the WC sources' `'../jssm_viz.js'` relative import to the external
- * package id `jssm-viz` (the split package's ROOT export — the embedded
- * equivalent used the `jssm/viz` subpath), so the wc bundles resolve the viz
+ * package id `jssm-viz` (the split package's ROOT export — the embedded wc
+ * configs emit the same id, #1010), so the wc bundles resolve the viz
  * surface from the consumer's installed jssm-viz at load time.
  *
  * @returns {import('rollup').Plugin}

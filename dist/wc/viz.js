@@ -1,7 +1,7 @@
 import { css, LitElement, html } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { machine_to_svg_string, fsl_to_svg_string, slug_for } from 'jssm/viz';
+import { machine_to_svg_string, fsl_to_svg_string, slug_for } from 'jssm-viz';
 
 /**
  * Shared helpers for the `fsl-*` web-component tag convention.  The `jssm-*`

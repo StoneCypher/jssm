@@ -937,7 +937,7 @@ export const DOCS_PAGES: DocsPage[] = [
       "groups",
       "viz"
     ],
-    "body": "\n# Viz: render configuration\n\n`configure` sets global render defaults, and the `VizRenderOpts` / `RenderGroups` types let you tune a single render — engine choice, group rendering, and more.\n\n```js\nimport { configure, fsl_to_svg_string } from 'jssm/viz';\n\nconfigure({ /* global defaults */ });\nconst svg = await fsl_to_svg_string(`a -> b;`, { /* VizRenderOpts */ });\n```\n\nRender options shape how a machine like this is drawn without changing the FSL:\n\n```fsl {teaches: viz-config, run: true}\ngraph_layout : circo;\na 'go' -> b;\n```\n"
+    "body": "\n# Viz: render configuration\n\n`configure` sets global render defaults, and the `VizRenderOpts` / `RenderGroups` types let you tune a single render — engine choice, group rendering, and more.\n\n```js\nimport { configure, fsl_to_svg_string } from 'jssm-viz';\n\nconfigure({ /* global defaults */ });\nconst svg = await fsl_to_svg_string(`a -> b;`, { /* VizRenderOpts */ });\n```\n\nRender options shape how a machine like this is drawn without changing the FSL:\n\n```fsl {teaches: viz-config, run: true}\ngraph_layout : circo;\na 'go' -> b;\n```\n"
   },
   {
     "id": "tut-viz-dot",
@@ -955,7 +955,7 @@ export const DOCS_PAGES: DocsPage[] = [
       "graphviz",
       "viz"
     ],
-    "body": "\n# Viz: DOT output\n\nIf you want the Graphviz **DOT** source rather than rendered SVG — to feed another tool or render server-side — use `fsl_to_dot` / `machine_to_dot`, or `dot_to_svg` to finish the job yourself.\n\n```js\nimport { fsl_to_dot } from 'jssm/viz';\n\nconst dot = fsl_to_dot(`a 'go' -> b;`);   // 'digraph { … }'\n```\n\nThe DOT is generated from the same machine you would otherwise render:\n\n```fsl {teaches: viz-dot, run: true}\na 'go' -> b 'go' -> c;\n```\n"
+    "body": "\n# Viz: DOT output\n\nIf you want the Graphviz **DOT** source rather than rendered SVG — to feed another tool or render server-side — use `fsl_to_dot` / `machine_to_dot`, or `dot_to_svg` to finish the job yourself.\n\n```js\nimport { fsl_to_dot } from 'jssm-viz';\n\nconst dot = fsl_to_dot(`a 'go' -> b;`);   // 'digraph { … }'\n```\n\nThe DOT is generated from the same machine you would otherwise render:\n\n```fsl {teaches: viz-dot, run: true}\na 'go' -> b 'go' -> c;\n```\n"
   },
   {
     "id": "tut-viz-render",
@@ -975,7 +975,7 @@ export const DOCS_PAGES: DocsPage[] = [
       "diagram",
       "viz"
     ],
-    "body": "\n# Viz: rendering to SVG\n\nThe `jssm/viz` entry turns a machine (or FSL string) into an SVG diagram: `fsl_to_svg_string`, `fsl_to_svg_element`, `machine_to_svg_string`, `machine_to_svg_element`.\n\n```js\nimport { fsl_to_svg_string } from 'jssm/viz';\n\nconst svg = await fsl_to_svg_string(`Red 'go' -> Green 'go' -> Red;`);\ndocument.body.insertAdjacentHTML('beforeend', svg);\n```\n\nAny machine renders — the styling you write in FSL flows straight through to the SVG:\n\n```fsl {teaches: viz-render, run: true}\nstate Go : { color: ForestGreen; };\nStop 'go' -> Go 'stop' -> Stop;\n```\n"
+    "body": "\n# Viz: rendering to SVG\n\nThe `jssm-viz` package turns a machine (or FSL string) into an SVG diagram: `fsl_to_svg_string`, `fsl_to_svg_element`, `machine_to_svg_string`, `machine_to_svg_element`.\n\n```js\nimport { fsl_to_svg_string } from 'jssm-viz';\n\nconst svg = await fsl_to_svg_string(`Red 'go' -> Green 'go' -> Red;`);\ndocument.body.insertAdjacentHTML('beforeend', svg);\n```\n\nAny machine renders — the styling you write in FSL flows straight through to the SVG:\n\n```fsl {teaches: viz-render, run: true}\nstate Go : { color: ForestGreen; };\nStop 'go' -> Go 'stop' -> Stop;\n```\n"
   },
   {
     "id": "tut-viz-version-info",
@@ -993,7 +993,7 @@ export const DOCS_PAGES: DocsPage[] = [
       "build_time",
       "viz"
     ],
-    "body": "\n# Viz: version and build info\n\nThe viz module reports its own `version` and `build_time`, independent of the core package — useful when the renderer is loaded from a CDN separately from the core.\n\n```js\nimport { version, build_time } from 'jssm/viz';\n\nversion;      // the viz build's version\nbuild_time;   // when it was built\n```\n\nIt renders machines like any other:\n\n```fsl {teaches: viz-version-info, run: true}\na 'go' -> b;\n```\n"
+    "body": "\n# Viz: version and build info\n\nThe viz module reports its own `version` and `build_time`, independent of the core package — useful when the renderer is loaded from a CDN separately from the core.\n\n```js\nimport { version, build_time } from 'jssm-viz';\n\nversion;      // the viz build's version\nbuild_time;   // when it was built\n```\n\nIt renders machines like any other:\n\n```fsl {teaches: viz-version-info, run: true}\na 'go' -> b;\n```\n"
   },
   {
     "id": "tut-wc-bind",
@@ -1089,7 +1089,7 @@ export const DOCS_PAGES: DocsPage[] = [
       "custom element",
       "diagram"
     ],
-    "body": "\n# Web component: &lt;fsl-viz&gt;\n\n`<fsl-viz>` renders a machine as a diagram with zero JavaScript — set its `fsl` attribute and it draws.\n\n```html\n<script type=\"module\" src=\"https://unpkg.com/jssm/dist/cdn/viz.js\"></script>\n\n<fsl-viz fsl=\"Red 'go' -> Green 'go' -> Red;\"></fsl-viz>\n```\n\nWhatever FSL you give it renders, styling and all:\n\n```fsl {teaches: wc-viz, run: true}\nstate Go : { color: ForestGreen; };\nStop 'go' -> Go;\n```\n\n(The `<jssm-viz>` tag was removed in 6.0 — use `<fsl-viz>`.)\n"
+    "body": "\n# Web component: &lt;fsl-viz&gt;\n\n`<fsl-viz>` renders a machine as a diagram with zero JavaScript — set its `fsl` attribute and it draws.\n\n```html\n<script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/jssm-viz@6/dist/cdn/viz.js\"></script>\n\n<fsl-viz fsl=\"Red 'go' -> Green 'go' -> Red;\"></fsl-viz>\n```\n\nWhatever FSL you give it renders, styling and all:\n\n```fsl {teaches: wc-viz, run: true}\nstate Go : { color: ForestGreen; };\nStop 'go' -> Go;\n```\n\n(The `<jssm-viz>` tag was removed in 6.0 — use `<fsl-viz>`.)\n"
   },
   {
     "id": "tut-weighted-arrows",

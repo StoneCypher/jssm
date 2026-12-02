@@ -327,3 +327,40 @@ describe.skipIf(!packages_built)('externalized package bundle boundaries (requir
   });
 
 });
+
+
+
+/*******
+ *
+ *  The embedded (root `dist/wc/`) wc bundles that import the viz surface.
+ *  Root jssm no longer ships `dist/wc/*`, but the build graph, e2e fixtures
+ *  and bundle-shape specs still consume them, so their externals must name
+ *  packages a consumer can actually resolve: the viz surface is the v6
+ *  `jssm-viz` package, never the removed `jssm/viz` subpath (#1010).  Kept
+ *  out of ALL_BUNDLES so the package-manifest reconciliation and marker
+ *  checks above stay scoped to `packages/*`.  Each must reach exactly what
+ *  its `packages/jssm-viz/dist/wc/` counterpart reaches.
+ *
+ */
+
+const EMBEDDED_EXTERNALS: Record<string, { externals: string[], pkg_twin: string }> = {
+
+  'dist/wc/viz.js'     : { externals: ['jssm-viz', 'lit', 'lit/decorators.js', 'lit/directives/unsafe-html.js'], pkg_twin: 'packages/jssm-viz/dist/wc/viz.js'     },
+  'dist/wc/widgets.js' : { externals: ['jssm', 'jssm-viz', 'lit', 'lit/decorators.js'],                         pkg_twin: 'packages/jssm-viz/dist/wc/widgets.js' },
+
+};
+
+const EMBEDDED_BUNDLES = Object.keys(EMBEDDED_EXTERNALS);
+const embedded_built   = EMBEDDED_BUNDLES.every(b => existsSync(resolve(root, b)));
+
+describe.skipIf(!embedded_built)('embedded wc bundle externals (requires built dist/wc — run make)', () => {
+
+  test.each(EMBEDDED_BUNDLES)('%s reaches exactly the expected bare specifier set', (bundle: string) => {
+    expect(bare_specifiers(readFileSync(resolve(root, bundle), 'utf8'))).toEqual(EMBEDDED_EXTERNALS[bundle].externals);
+  });
+
+  test.each(EMBEDDED_BUNDLES)('%s matches its packages/jssm-viz twin', (bundle: string) => {
+    expect(EMBEDDED_EXTERNALS[bundle].externals).toEqual(EXPECTED_EXTERNALS[EMBEDDED_EXTERNALS[bundle].pkg_twin]);
+  });
+
+});

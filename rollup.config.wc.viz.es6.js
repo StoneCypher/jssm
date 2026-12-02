@@ -25,20 +25,23 @@ const sharedExternal = [
 
 /**
  * Rollup plugin that resolves the WC source's `'../jssm_viz.js'` relative
- * import to an external bare-specifier id `'jssm/viz'`, so the emitted
- * bundle imports the consumer-resolvable subpath that `package.json#exports`
- * maps. Without this, Rollup either (a) inlines all of jssm core into the
- * WC bundle or (b) emits a relative path that doesn't resolve at consumer
- * load time from `node_modules/jssm/dist/wc/viz.js`.
+ * import to the external bare package id `'jssm-viz'`. In v6 the visualizer
+ * lives in the separate `jssm-viz` package (see src/doc_md/Visualization.md
+ * and packages/jssm-viz/README.md), and the old `jssm/viz` subpath export
+ * was removed from jssm. The emitted bundle therefore imports the split
+ * package's root export: the same id rollup.config.pkg_viz.js emits.
+ * Without this, Rollup either (a) inlines all of jssm core into the WC
+ * bundle or (b) emits a relative path that doesn't resolve at consumer load
+ * time.
  *
  * @returns {import('rollup').Plugin}
  */
-function externalize_jssm_viz_as_subpath() {
+function externalize_jssm_viz_as_package() {
   return {
-    name: 'externalize-jssm-viz-as-subpath',
+    name: 'externalize-jssm-viz-as-package',
     resolveId(source) {
       if (source === '../jssm_viz.js' || source.endsWith('/jssm_viz.js')) {
-        return { id: 'jssm/viz', external: true };
+        return { id: 'jssm-viz', external: true };
       }
       return null;
     },
@@ -76,7 +79,7 @@ const config = [{
   },
 
   external : sharedExternal,
-  plugins  : [externalize_jssm_viz_as_subpath(), ...sharedPlugins],
+  plugins  : [externalize_jssm_viz_as_package(), ...sharedPlugins],
 
 }, {
 

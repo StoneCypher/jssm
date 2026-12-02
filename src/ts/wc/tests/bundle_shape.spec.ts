@@ -5,6 +5,17 @@
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+/**
+ * Drop only the `from 'jssm-viz'` module specifiers in a built bundle, so a
+ * retired-tag-literal check (`'jssm-viz'`) is not tripped by the bundle's
+ * legitimate external import of the v6 `jssm-viz` package, while any other
+ * quoted `'jssm-viz'` literal (e.g. a stray tag registration) still matches.
+ * @param built - the bundle source text
+ * @returns the source with `from 'jssm-viz'` specifiers removed
+ */
+const without_jssm_viz_specifier = (built: string): string =>
+  built.replace(/\bfrom\s*['"]jssm-viz['"]/g, '');
+
 describe('dist/wc/viz.js — bundler-friendly build', () => {
 
   const dist_path = resolve(__dirname, '../../../../dist/wc/viz.js');
@@ -28,8 +39,10 @@ describe('dist/wc/viz.js — bundler-friendly build', () => {
     // console.warn('jssm-viz: dropping state url ...') (src/ts/jssm_viz.ts)
     // legitimately contains the literal token when inlined. Match the exact
     // quoted tag literal instead — the warning string has a colon after the
-    // name, not a closing quote, so it doesn't match this pattern.
-    const built = readFileSync(dist_path, 'utf8');
+    // name, not a closing quote, so it doesn't match this pattern. The
+    // bundle's `from 'jssm-viz'` (the v6 package external) is stripped
+    // first — that is a module specifier, not a tag literal.
+    const built = without_jssm_viz_specifier(readFileSync(dist_path, 'utf8'));
     expect(built).not.toMatch(/['"]jssm-viz['"]/);
   });
 
@@ -41,6 +54,12 @@ describe('dist/wc/viz.js — bundler-friendly build', () => {
     const lit_element_hits = (built.match(/LitElement/g) || []).length;
     expect(lit_element_hits).toBeGreaterThan(0);
     expect(lit_element_hits).toBeLessThan(20);
+  });
+
+  it('imports the viz surface from the v6 jssm-viz package, not the removed jssm/viz subpath', () => {
+    const built = readFileSync(dist_path, 'utf8');
+    expect(built).toMatch(/from\s*['"]jssm-viz['"]/);
+    expect(built).not.toMatch(/from\s*['"]jssm\/viz['"]/);
   });
 
   it('is reasonably small with jssm core externalized', () => {
@@ -304,8 +323,12 @@ describe('dist/wc/widgets.js — bundler-friendly build', () => {
     expect(lit_element_hits).toBeLessThan(20);
   });
 
-  it('keeps jssm/viz external (fsl-export uses machine_to_dot)', () => {
-    expect(readFileSync(dist_path, 'utf8')).toMatch(/from\s*['"]jssm\/viz['"]/);
+  it('keeps jssm-viz external (fsl-export uses machine_to_dot)', () => {
+    expect(readFileSync(dist_path, 'utf8')).toMatch(/from\s*['"]jssm-viz['"]/);
+  });
+
+  it('does not import the removed jssm/viz subpath (v6 split it into jssm-viz)', () => {
+    expect(readFileSync(dist_path, 'utf8')).not.toMatch(/from\s*['"]jssm\/viz['"]/);
   });
 
   it('is reasonably small with jssm core + lit externalized', () => {

@@ -68,8 +68,12 @@ describe('rewriteImportSpecifier', () => {
     expect(rewriteImportSpecifier('jssm', 'jssm.ts')).toBe('../../jssm');
   });
 
-  it('maps "jssm/viz" to the viz source module', () => {
-    expect(rewriteImportSpecifier('jssm/viz', 'jssm.ts')).toBe('../../jssm_viz');
+  it('maps "jssm-viz" to the viz source module', () => {
+    expect(rewriteImportSpecifier('jssm-viz', 'jssm.ts')).toBe('../../jssm_viz');
+  });
+
+  it('no longer maps the removed "jssm/viz" subpath (v6 split it into jssm-viz)', () => {
+    expect(rewriteImportSpecifier('jssm/viz', 'jssm.ts')).toBe('jssm/viz');
   });
 
   it('resolves a relative specifier against the defining module', () => {
@@ -271,7 +275,7 @@ describe('splitExample', () => {
 
   it('rewrites multiple imports from different specifiers', () => {
     expect(splitExample(
-      "import { a } from 'jssm';\nimport { b } from 'jssm/viz';\na();",
+      "import { a } from 'jssm';\nimport { b } from 'jssm-viz';\na();",
       'jssm.ts'
     )).toEqual({
       imports: [
