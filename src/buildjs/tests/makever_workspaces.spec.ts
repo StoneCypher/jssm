@@ -12,7 +12,6 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const makever = require('../makever.cjs');
 
 /** Writes a fixture workspace tree (`packages/<name>/package.json` per entry) into a fresh temp dir and returns the dir. */

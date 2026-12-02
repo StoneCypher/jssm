@@ -1,7 +1,6 @@
 // Unit tests for src/buildjs/benchmark_scaling_latency.cjs — injects per-op
 // latency spread (min/median/max ms) from benny's details into scaling.json.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const lat = require('../benchmark_scaling_latency.cjs');
 
 describe('injectLatency', () => {

@@ -2,7 +2,6 @@
 // of dist artifacts. Behavioral assertions (not re-derived from the impl) per
 // house rules (no golden / fake tests).
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const bs = require('../benchmark_bundle_size.cjs');
 
 describe('measureBundle', () => {

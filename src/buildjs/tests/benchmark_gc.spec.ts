@@ -1,5 +1,4 @@
 // Unit tests for src/buildjs/benchmark_gc.cjs — the pure GC-entry summarizer.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const gc = require('../benchmark_gc.cjs');
 
 describe('summarizeGc', () => {

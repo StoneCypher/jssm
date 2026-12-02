@@ -2,7 +2,6 @@
 // fitting of the size sweep into a per-op/family cost exponent. Exact-value /
 // toBeCloseTo assertions per house rules (no golden files).
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const exp = require('../benchmark_scaling_exponents.cjs');
 
 describe('parseShape', () => {

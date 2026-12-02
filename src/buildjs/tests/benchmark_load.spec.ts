@@ -1,6 +1,5 @@
 // Unit tests for src/buildjs/benchmark_load.cjs — cold require/load time of the
 // bundle, measured by a fresh child process (the runner is injected here).
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const load = require('../benchmark_load.cjs');
 
 describe('measureLoadMs', () => {

@@ -1,6 +1,5 @@
 // Unit tests for src/buildjs/benchmark_timing.cjs — pure timing reductions used
 // by the parse-vs-construct split and the warmup pass.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const t = require('../benchmark_timing.cjs');
 
 describe('median', () => {

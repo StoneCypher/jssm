@@ -2,7 +2,6 @@
 // per-script runner is injected so ordering/abort semantics are tested without
 // spawning real npm processes.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const rb = require('../run_build.cjs');
 
 describe('runStages', () => {

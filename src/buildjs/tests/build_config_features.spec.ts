@@ -2,9 +2,7 @@
 // feature catalog (jssm's build DAG expressed as data). Behavioral assertions
 // against the real package.json scripts, no golden snapshots.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const F = require('../build_config_features.cjs');
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const pkg = require('../../../package.json');
 
 describe('feature catalog', () => {

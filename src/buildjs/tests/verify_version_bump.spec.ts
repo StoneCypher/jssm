@@ -5,7 +5,6 @@
 // no process.exit): the full CLI run (npm view + git tag) is exercised live
 // by CI itself, never by this suite.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const vvb = require('../verify_version_bump.cjs');
 
 describe('checkOnePackage', () => {
