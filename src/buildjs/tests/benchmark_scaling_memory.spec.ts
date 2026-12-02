@@ -3,7 +3,6 @@
 // are deterministic without --expose-gc. Assertions are exact-value / substring
 // per house rules (no golden files).
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const mem = require('../benchmark_scaling_memory.cjs');
 
 describe('measureRetainedBytes', () => {

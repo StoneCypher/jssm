@@ -6,7 +6,6 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { buildPlan } = require('../build_config.cjs');
 
 /** Write a build.config.json into a fresh temp dir and return that dir. */

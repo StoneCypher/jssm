@@ -3,7 +3,6 @@
 // pure normalization + diff helpers (no filesystem); the full buildManifest() is
 // exercised integration-style by the T0/T6 reference-vs-orchestrated comparison.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const bm = require('../build_manifest.cjs');
 
 describe('neutralizeBuildTime', () => {

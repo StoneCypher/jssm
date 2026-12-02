@@ -8,7 +8,6 @@
 //   2. Freshness: the committed dist/grammars/fsl.tmLanguage.json is exactly
 //      what the generator emits, so the artifact can't go stale vs the source.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const G = require('../build_fsl_tmlanguage.cjs');
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

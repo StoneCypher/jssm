@@ -3,7 +3,6 @@
 // name-set differ (no filesystem); the full pair walk is exercised by the
 // "declaration parity gate" CI step against the real built declarations.
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const dp = require('../decl_parity.cjs');
 
 describe('extractExportNames', () => {

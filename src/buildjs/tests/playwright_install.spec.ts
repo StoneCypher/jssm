@@ -3,7 +3,6 @@
 // dependencies (no real network, no real child processes) per house rules
 // (no golden / fake tests).
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const pw = require('../playwright_install.cjs');
 
 describe('shouldSkipBrowserInstall', () => {

@@ -1,5 +1,4 @@
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { carryingSources, median, collectCarrying, injectCarryingRows } = require('../benchmark_scaling_carrying.cjs');
 
 
