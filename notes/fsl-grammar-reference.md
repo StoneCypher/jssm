@@ -415,15 +415,36 @@ shape compatibility with the original fixed-order grammar.
 A transition's destination can be:
 
 - **`Stripe`** — `+|N` or `-|N`, where N is a positive integer.
-  Returns `{ key:'stripe', value: ±N }`.  Used for "stripe N along
-  this dimension" style state coordinates.
+  Returns `{ key:'stripe', value: ±N }`.  A relative target: joins
+  each member of the neighbouring list to the member N steps along
+  it, **without** wrapping (`[a b c] -> +|1;` is `a -> b; b -> c;`).
 - **`Cycle`**  — `+N` / `-N` / `+0`.  Returns
-  `{ key:'cycle', value: ±N }`.  Note the asymmetry: only `+0` is
-  valid (no `-0`), and `0` alone is not a cycle — it's not a
-  valid `Label` either (#754: a bareword can't start with a digit),
-  so a bare `0` target now **errors**, quoting-message and all,
-  rather than silently parsing as a one-character state name the
-  way it did pre-#754.
+  `{ key:'cycle', value: ±N }`.  Like `Stripe`, but wraps around the
+  ends of the list (`[a b c] -> +1;` is `a -> b; b -> c; c -> a;`).
+  Note the asymmetry: only `+0` is valid (no `-0`), and `0` alone is
+  not a cycle — it's not a valid `Label` either (#754: a bareword
+  can't start with a digit), so a bare `0` target now **errors**,
+  quoting-message and all, rather than silently parsing as a
+  one-character state name the way it did pre-#754.
+
+  Both relative targets are expanded by the compiler
+  (`expand_relative_targets`, StoneCypher/fsl#1933):
+  - the list they count along is the literal list (`[a b c]`) or group
+    (`&Name`, flattened) beside them;
+  - they may only sit at the start or end of an arrow chain, and the
+    arrow keeps its orientation relative to that list
+    (`-|1 <= 'Cool' &States 'Heat' => +|1;`);
+  - over a group, every expanded edge — both halves of a two-way arrow
+    included — is group-sourced, with the specificity of its own source
+    state, so state declarations and nearer or later group declarations
+    override it as they would any group-sourced edge;
+  - a single state, another relative target, or a weighted list beside
+    one, a list naming some state more than once, or an offset beyond
+    `Number.MAX_SAFE_INTEGER` is a compile error;
+  - with no `start_states`, the default start state is the source of the
+    first compiled edge, which for a leading relative target (`-|1 <= …`)
+    is the source of its first expanded edge — usually not the first
+    list member — so state `start_states` explicitly in such machines.
 - **`WeightedLabelList`** — `[a b c]` for fan-out/fan-in, or
   `[a 20% b 80%]` with optional per-member percent weights; see the
   `WeightedLabelList` entry in §2 for the full grammar and the 6.0

@@ -113,9 +113,12 @@ function nth_matching_loc<StateType, mDT>(
  *  @param isRight    - `true` if this is a left-to-right transition, `false`
  *                      for right-to-left.  Determines which arrow kind
  *                      extraction function is used.
- *  @param _wasList   - If the transition was expanded from a list (e.g.
- *                      `[A B C] -> D`), the original list of states.
- *  @param _wasIndex  - The index of `from` within `_wasList`, if applicable.
+ *  @param _wasList   - Unused; retained so the exported signature is
+ *                      unchanged.  Relative (cycle / stripe) targets are
+ *                      resolved to concrete states before edge assembly, by
+ *                      `expand_relative_targets`, so `from` and `to` are
+ *                      always plain states here.
+ *  @param _wasIndex  - Unused; see `_wasList`.
  *
  *  @returns A fully assembled {@link JssmTransition} edge object.
  *
@@ -166,20 +169,6 @@ function makeTransition<StateType, mDT>(
           probability : undefined,
           share       : undefined
         };
-
-  //  if ((wasList  !== undefined) && (wasIndex === undefined)) { throw new JssmError(undefined, `Must have an index if transition was in a list"); }
-  //  if ((wasIndex !== undefined) && (wasList  === undefined)) { throw new JssmError(undefined, `Must be in a list if transition has an index");   }
-  /*
-    if (typeof edge.to === 'object') {
-
-      if (edge.to.key === 'cycle') {
-        if (wasList === undefined) { throw new JssmError(undefined, "Must have a waslist if a to is type cycle"); }
-        const nextIndex = wrapBy(wasIndex, edge.to.value, wasList.length);
-        edge.to = wasList[nextIndex];
-      }
-
-    }
-  */
 
   const action      : string = isRight ? 'r_action'      : 'l_action',
         probability : string = isRight ? 'r_probability' : 'l_probability';
@@ -834,6 +823,269 @@ function is_group_ref(endpoint: any): endpoint is { key: 'group_ref', name: stri
 
 /*********
  *
+ *  A relative transition endpoint, as the grammar emits it: a cycle target
+ *  (`+N` / `-N` / `+0`, wrapping around the ends of its list) or a stripe
+ *  target (`+|N` / `-|N`, which does not wrap).
+ *
+ *  @internal
+ */
+
+type JssmRelativeTarget = { key: 'cycle' | 'stripe', value: number };
+
+
+
+
+
+/*********
+ *
+ *  Reports whether a parsed transition endpoint is a relative target — a
+ *  cycle (`+1`, `-2`, `+0`) or stripe (`+|1`, `-|2`) marker.
+ *
+ *  @param endpoint A transition `from` or `to` value from the parse tree.
+ *
+ *  @returns `true` for a cycle or stripe node, `false` for anything else.
+ *
+ *  @internal
+ */
+
+function is_relative_target(endpoint: unknown): endpoint is JssmRelativeTarget {
+  if ((typeof endpoint !== 'object') || (endpoint === null)) { return false; }
+  const key: unknown = (endpoint as { key?: unknown }).key;
+  return (key === 'cycle') || (key === 'stripe');
+}
+
+
+
+
+
+/*********
+ *
+ *  Renders a relative target back to its FSL spelling, for error messages.
+ *
+ *  ```typescript
+ *  relative_target_source({ key: 'cycle',  value: -1 });  // '-1'
+ *  relative_target_source({ key: 'stripe', value:  2 });  // '+|2'
+ *  ```
+ *
+ *  @param rel The relative-target node.
+ *
+ *  @returns The FSL source spelling of that target.
+ *
+ *  @internal
+ */
+
+function relative_target_source(rel: JssmRelativeTarget): string {
+  const sign : string = rel.value < 0 ? '-' : '+',
+        bar  : string = rel.key === 'stripe' ? '|' : '';
+  return `${sign}${bar}${Math.abs(rel.value)}`;
+}
+
+
+
+
+
+/*********
+ *
+ *  Expands the relative (cycle / stripe) targets of one transition parse
+ *  node into ordinary transition parse nodes whose endpoints are concrete
+ *  states (StoneCypher/fsl#1933).
+ *
+ *  A relative target is resolved against the ordered list it sits next to in
+ *  the arrow chain — its "anchor", which must be a literal list (`[a b c]`)
+ *  or a group reference (`&Name`).  For each anchor member at index `i`, the
+ *  relative end is the member at index `i + N`:
+ *
+ *  - a **cycle** (`+N`, `-N`, `+0`) wraps around the ends of the list, so
+ *    `[a b c] -> +1;` is `a -> b; b -> c; c -> a;`;
+ *  - a **stripe** (`+|N`, `-|N`) does not wrap, so a member whose offset
+ *    falls off either end gets no edge: `[a b c] -> +|1;` is
+ *    `a -> b; b -> c;`.
+ *
+ *  The arrow keeps its orientation relative to the anchor, so a leading
+ *  relative target reads the same way: `-1 <- [a b c];` makes each member
+ *  `x` go to the member before it (`a -> c; b -> a; c -> b;`), and the
+ *  classic bidirectional form `-|1 <- [a b c] -> +|1;` links every member to
+ *  both neighbours without wrapping.
+ *
+ *  A relative target may only sit at an end of the arrow chain, next to a
+ *  list.  The part of the chain between the relative ends (if any) is
+ *  returned as one ordinary transition node, unchanged in meaning.  A node
+ *  with no relative target is returned as-is (same object) so the common
+ *  case allocates nothing.
+ *
+ *  ```typescript
+ *  // `[a b c] -> +1;` becomes the three nodes
+ *  //   a -> b;   b -> c;   c -> a;
+ *  ```
+ *
+ *  @param node         A `transition` parse node.
+ *  @param resolve_list Resolves a group reference name to its ordered
+ *                      member states (throwing on an unresolved name).
+ *
+ *  @returns The transition nodes the declaration expands to.  Expanded
+ *           relative nodes whose anchor is a group carry the transient
+ *           `__source_group` and `__specificity_of` conflict-resolution
+ *           tags.  Both endpoints of every such edge are group members, so
+ *           {@link compile_rule_handler} records EVERY edge the node yields
+ *           (both halves of a two-way arrow, and the `<-` half of a leading
+ *           or trailing reverse arrow) as group-sourced, with the
+ *           specificity of that edge's own source state — so a
+ *           state-specific declaration, or a later or nearer group
+ *           declaration, overrides it exactly as it would a hand-written
+ *           group-sourced edge.
+ *
+ *  @throws {JssmError} If a relative target is in the middle of a chain, has
+ *                      no list next to it (a single state, another relative
+ *                      target), sits next to a weighted list, counts along a
+ *                      list in which some state appears more than once, or
+ *                      has an offset too large to represent exactly.  Each
+ *                      error carries the statement's `source_location` when
+ *                      the tree was parsed with locations.
+ *
+ *  @internal
+ */
+
+function expand_relative_targets(
+  node         : any,                                                    // TODO FIXME no any
+  resolve_list : (group_name: string) => { members: string[], specificity: (member: string) => number }
+): Array<any> {                                                          // TODO FIXME no any
+
+  // Fast path: almost every transition has no relative end, and this runs
+  // once per transition statement.
+  let has_relative: boolean = is_relative_target(node.from);
+  for (let link = node.se; (!has_relative) && link; link = link.se) {
+    has_relative = is_relative_target(link.to);
+  }
+  if (!has_relative) { return [node]; }
+
+  // operands[k] and operands[k+1] are joined by links[k]
+  const operands : Array<any> = [ node.from ],                           // TODO FIXME no any
+        links    : Array<any> = [];                                      // TODO FIXME no any
+
+  for (let link = node.se; link; link = link.se) {
+    links.push(link);
+    operands.push(link.to);
+  }
+
+  const last : number = operands.length - 1,
+        where       = { source_location: node.loc as FslSourceLocation | undefined };
+
+  for (let k = 1; k < last; ++k) {
+    if (is_relative_target(operands[k])) {
+      throw new JssmError(undefined, `The relative target "${relative_target_source(operands[k])}" must be at the start or end of a transition chain, next to a list`, where);
+    }
+  }
+
+  // Strips a link down to just this one arrow (its `se` continuation removed).
+  const single_link = (link: any, to: unknown): any => {                 // TODO FIXME no any
+    const { se: _rest, ...one } = link;
+    return { ...one, to };
+  };
+
+  const expand_one = (rel: JssmRelativeTarget, anchor: unknown, link: any, rel_is_from: boolean): Array<any> => {  // TODO FIXME no any
+
+    const shown: string = relative_target_source(rel);
+
+    // Integer literals past 2^53 have already lost digits in parseInt, so
+    // the offset written is not the offset held; refuse rather than count
+    // along the list by a number the author never wrote.
+    if (!Number.isSafeInteger(rel.value)) {
+      throw new JssmError(undefined, `A relative target offset is too large to represent exactly; offsets must be at most ${Number.MAX_SAFE_INTEGER} steps`, where);
+    }
+
+    let members     : string[],
+        specificity : ((member: string) => number) | undefined,
+        group_name  : string | undefined;
+
+    if (Array.isArray(anchor)) {
+      members = anchor as string[];
+    } else if (is_group_ref(anchor)) {
+      group_name = anchor.name;
+      ({ members, specificity } = resolve_list(group_name));
+    } else if (is_weighted_list(anchor)) {
+      throw new JssmError(undefined, `The relative target "${shown}" cannot be used next to a weighted list; remove the list weights`, where);
+    } else {
+      const found: string = is_relative_target(anchor)
+                          ? `another relative target "${relative_target_source(anchor)}"`
+                          : `the single state "${anchor as string}"`;
+      throw new JssmError(undefined, `The relative target "${shown}" needs a list or group (such as [a b c] or &Name) next to it to count along, but found ${found}`, where);
+    }
+
+    // A state listed twice (directly, or through a diamond of nested groups)
+    // sits at two positions at once, so "the state N steps along from it"
+    // has two answers.  Refuse rather than silently pick one, or dedupe and
+    // shift every later member's position.
+    const repeated: string | undefined = members.find((m, i) => members.indexOf(m) !== i);
+    if (repeated !== undefined) {
+      throw new JssmError(undefined, `The relative target "${shown}" counts along a list in which "${repeated}" appears more than once, so the state N steps along from it is ambiguous; list each state once`, where);
+    }
+
+    const out : Array<any> = [],                                         // TODO FIXME no any
+          n   : number     = members.length;
+
+    for (const [i, member] of members.entries()) {
+
+      let j: number;
+
+      if (rel.key === 'cycle') {
+        // reduce the offset first so `i + offset` stays exact for any safe offset
+        j = (((i + (rel.value % n)) % n) + n) % n;
+      } else if (((j = i + rel.value) < 0) || (j >= n)) {
+        continue;            // a stripe does not wrap: no edge off either end
+      }
+
+      const from: string = rel_is_from ? members[j] : member,
+            to  : string = rel_is_from ? member     : members[j];
+
+      const expanded: any = { ...node, from, se: single_link(link, to) };  // TODO FIXME no any
+      if (group_name !== undefined) {
+        expanded.__source_group   = group_name;
+        expanded.__specificity_of = specificity;
+      }
+      out.push(expanded);
+
+    }
+
+    return out;
+
+  };
+
+  const leading  : boolean = is_relative_target(operands[0]),
+        trailing : boolean = is_relative_target(operands[last]);
+
+  const out: Array<any> = [];                                            // TODO FIXME no any
+
+  if (leading) {
+    out.push(...expand_one(operands[0], operands[1], links[0], true));
+  }
+
+  // The ordinary middle of the chain, between the relative ends, if any
+  // arrows remain there.
+  const mid_start : number = leading  ? 1        : 0,
+        mid_end   : number = trailing ? last - 1 : last;
+
+  if (mid_end > mid_start) {
+    let chain: any;                                                      // TODO FIXME no any
+    for (let k = mid_end - 1; k >= mid_start; --k) {
+      chain = { ...single_link(links[k], operands[k + 1]), ...(chain && { se: chain }) };
+    }
+    out.push({ ...node, from: operands[mid_start], se: chain });
+  }
+
+  if (trailing) {
+    out.push(...expand_one(operands[last], operands[last - 1], links[last - 1], false));
+  }
+
+  return out;
+
+}
+
+
+
+
+
+/*********
+ *
  *  Resolves every `group_ref` used as a transition source/target or hook
  *  subject against the registry, throwing on an unresolved name, and produces
  *  a parse tree in which:
@@ -847,6 +1099,11 @@ function is_group_ref(endpoint: any): endpoint is { key: 'group_ref', name: stri
  *    `__source_group` (the declared group name) and `__specificity` (that
  *    member's {@link membership_distance} from the declared group) used only
  *    by {@link resolve_transition_conflicts} and stripped before emission.
+ *
+ *  Before either rewrite, any relative (cycle `+N` / stripe `+|N`) end of an
+ *  arrow chain is expanded by {@link expand_relative_targets} into ordinary
+ *  per-member transition nodes, while the list or group it counts along is
+ *  still intact (StoneCypher/fsl#1933).
  *
  *  Forward references resolve because the registry is built from the whole
  *  tree before this pass runs.  Non-transition nodes (state declarations,
@@ -905,23 +1162,18 @@ function resolve_group_refs<StateType, mDT>(
   const resolved: Array<any> = [];                                   // TODO FIXME no any
   let   decl_id : number      = 0;                                   // one id per source declaration
 
-  for (const node of tree as Array<any>) {                            // TODO FIXME no any
+  // Resolves the group a relative (cycle / stripe) target counts along.
+  const resolve_relative_anchor = (group_name: string): { members: string[], specificity: (member: string) => number } => {
+    require_resolvable(group_name);
+    return {
+      members     : transitive_members(registry, group_name, memo),
+      specificity : (member: string): number => membership_distance(registry, member, group_name)
+    };
+  };
 
-    // Hook subjects that are group refs are validated here (state subjects
-    // need no validation — states are never pre-declared).
-    if ((node.key === 'hook_decl') && is_group_ref(node.subject)) {
-      require_resolvable(node.subject.name);
-    }
-
-    if (node.key !== 'transition') {
-      resolved.push(node);
-      continue;
-    }
-
-    // Every transition declaration gets one id so conflict resolution can
-    // tell distinct declarations apart from the sibling edges of a single
-    // declaration's list/group fan-out (which must never override each other).
-    const this_decl: number = decl_id++;
+  // Resolves one (relative-target-free) transition node and appends the
+  // result, tagged with its declaration id.
+  const resolve_transition_node = (node: any, this_decl: number): void => {   // TODO FIXME no any
 
     // Every `to` along the arrow chain is a target; a group ref there is
     // rewritten in place to its ordered member-state array.
@@ -950,6 +1202,33 @@ function resolve_group_refs<StateType, mDT>(
       resolved.push(node);
     } else {
       resolved.push({ ...node, __decl_id: this_decl });
+    }
+
+  };
+
+  for (const node of tree as Array<any>) {                            // TODO FIXME no any
+
+    // Hook subjects that are group refs are validated here (state subjects
+    // need no validation — states are never pre-declared).
+    if ((node.key === 'hook_decl') && is_group_ref(node.subject)) {
+      require_resolvable(node.subject.name);
+    }
+
+    if (node.key !== 'transition') {
+      resolved.push(node);
+      continue;
+    }
+
+    // Every transition declaration gets one id so conflict resolution can
+    // tell distinct declarations apart from the sibling edges of a single
+    // declaration's list/group fan-out (which must never override each other).
+    const this_decl: number = decl_id++;
+
+    // Relative (cycle / stripe) ends are expanded first, while the list they
+    // count along is still intact; every node this yields is an ordinary
+    // transition, handled exactly as a hand-written one would be (fsl#1933).
+    for (const part of expand_relative_targets(node, resolve_relative_anchor)) {
+      resolve_transition_node(part, this_decl);
     }
 
   }
@@ -1218,7 +1497,8 @@ function compile_rule_handler<StateType, mDT>(rule: JssmCompileSeStart<StateType
     // resolve_transition_conflicts can arbitrate competing (from, action)
     // pairs across DISTINCT declarations.  The right-direction edges are the
     // source-driven ones, so only edges whose `from` is the declaration's
-    // source state get an entry.
+    // source state get an entry (except group-anchored relative-target
+    // expansions; see `__specificity_of` below).
     const decl_id     : number | undefined = (rule as any).__decl_id;             // TODO FIXME no any
     const source_group: string | undefined = (rule as any).__source_group;        // TODO FIXME no any
     const specificity : number | undefined = (rule as any).__specificity;         // TODO FIXME no any
@@ -1228,7 +1508,16 @@ function compile_rule_handler<StateType, mDT>(rule: JssmCompileSeStart<StateType
     // be read.  Skipping the per-edge WeakMap.set removes the one remaining
     // unconditional per-edge construction cost the side-table refactor added
     // (the week-over-week trail showed construct paying for it).
-    if (decl_id !== undefined) {
+    // A node expanded from a group-anchored relative target (fsl#1933)
+    // instead carries `__specificity_of`: every edge it yields — either
+    // direction of a two-way arrow — leaves a member of the anchor group, so
+    // every edge is group-sourced, with the specificity of its own source.
+    const specificity_of: ((state: unknown) => number) | undefined = (rule as any).__specificity_of;  // TODO FIXME no any
+    if (specificity_of !== undefined) {
+      for (const edge of edges) {
+        edge_decl_meta.set(edge, { decl_id, source_group, specificity: specificity_of(edge.from) });
+      }
+    } else if (decl_id !== undefined) {
       for (const edge of edges) {
         if (edge.from === rule.from) {
           edge_decl_meta.set(edge, { decl_id, source_group, specificity });
