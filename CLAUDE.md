@@ -1,5 +1,9 @@
 This is a typescript project that creates a library with a function, as well as a CLI.
 
+@AGENTS.md
+
+`AGENTS.md` (imported above) holds the cross-tool agent instructions; this file keeps the release-coupling notes below. Where the CI job-shape section below disagrees with `.github/workflows/nodejs.yml`, the workflow wins.
+
 ## Releases are coupled to every push to `main`
 
 `main` is protected (PR-only). CI (`.github/workflows/nodejs.yml`) treats **every push to `main` as a release**: the `release` job publishes to npm and pushes a git tag. (The old downstream `jssm-viz` dispatch is gone — `jssm-viz` was deprecated and folded into `jssm` as of 5.105.0.)
