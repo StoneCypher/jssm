@@ -121,6 +121,7 @@
     "eslint": "eslint --color src/ts src/buildjs",
     "audit": "text_audit -r -t major MAJOR wasteful WASTEFUL any mixed fixme FIXME checkme CHECKME testme TESTME stochable STOCHABLE todo TODO comeback COMEBACK whargarbl WHARGARBL -g ./src/ts/**/*.{js,ts}",
     "check_teaching_surface": "node src/scripts/teaching_surface/check_teaching_surface.cjs --report",
+    "test:teaching_surface": "node src/scripts/teaching_surface/tests/extract_surfaces.test.cjs && node src/scripts/teaching_surface/tests/scan_pages.test.cjs && node src/scripts/teaching_surface/tests/check_teaching_surface.test.cjs",
     "vet": "npm run eslint && npm run audit",
     "benny": "node ./src/buildjs/benchmark.cjs",
     "benny:scaling": "node --expose-gc ./src/buildjs/benchmark_scaling.cjs",

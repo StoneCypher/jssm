@@ -242,6 +242,10 @@
         {
           "teaches": "viz-config",
           "run": true
+        },
+        {
+          "teaches": "viz-config",
+          "run": true
         }
       ]
     },
@@ -1082,6 +1086,14 @@
         "random"
       ],
       "fences": [
+        {
+          "teaches": "weighted-arrows",
+          "run": true
+        },
+        {
+          "teaches": "weighted-arrows",
+          "run": true
+        },
         {
           "teaches": "weighted-arrows",
           "run": true

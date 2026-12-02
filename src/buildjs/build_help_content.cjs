@@ -10,7 +10,14 @@ const { scanPages, parseFrontMatter } = require('../scripts/teaching_surface/sca
 
 const ROOT = path.join(__dirname, '..', '..');
 
-/** Compile help pages (with bodies) + trimmed teachable features. */
+/**
+ * Compile help pages (with bodies) + trimmed teachable features.
+ *
+ * Only features some page `teaches:` are emitted. A classified feature with no
+ * teaching page yet (the checker's report-only "uncovered" list) has nowhere
+ * for <fsl-docs> to link it, and as an unlinked Index/Search row it would only
+ * crowd page results out of the capped search list.
+ */
 function buildHelpContent(helpDir, manifestPath) {
   const { pages: scanned } = scanPages(helpDir);
   const pages = scanned.map(p => {
@@ -22,8 +29,9 @@ function buildHelpContent(helpDir, manifestPath) {
     };
   });
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const taught = new Set(pages.flatMap(p => p.teaches));
   const features = manifest.features
-    .filter(f => f.tier !== 'exclude')
+    .filter(f => f.tier !== 'exclude' && taught.has(f.id))
     .map(f => ({
       id: f.id, surface: f.surface, title: f.title, tier: f.tier,
       referenceAnchor: f.referenceAnchor, indexTerms: f.indexTerms || [],
