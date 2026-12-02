@@ -1,5 +1,6 @@
 
 import * as jssm from '../jssm';
+import { validate_val_value } from '../machine/data';
 
 
 
@@ -102,6 +103,26 @@ describe('val: enum declaration', () => {
   test('a default outside the enum members throws', () => {
     expect( () => jssm.from('val tier : enum(free, pro) default gold; a -> b;') )
       .toThrow(/expects one of/);
+  });
+
+});
+
+
+
+describe('val: unknown type kind (jssm#758)', () => {
+
+  test('a hand-built val_definition with an unknown kind is rejected at construction', () => {
+    const val_definition: any = [{ name: 'n', val_type: { kind: 'bogus' }, default_value: 1 }];
+    expect( () => jssm.from('a -> b;', { val_definition }) )
+      .toThrow(/val "n" has an unhandled type kind: \{"kind":"bogus"\}/);
+    expect( () => jssm.from('a -> b;', { val_definition }) )
+      .toThrow(jssm.JssmError);
+  });
+
+  test('validate_val_value rejects an unknown kind directly', () => {
+    const m = jssm.from('a -> b;');
+    expect( () => validate_val_value('n', { kind: 'bogus' } as any, 1, m) )
+      .toThrow(/val "n" has an unhandled type kind: \{"kind":"bogus"\}/);
   });
 
 });

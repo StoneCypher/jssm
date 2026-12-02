@@ -44,7 +44,8 @@ import { state } from './query.js';
  *  @param machine The machine the error should be attributed to.
  *
  *  @throws {JssmError} If `value` is not of the declared kind, or an `int`
- *  outside its declared `lo..hi` range, or a string outside an `enum`'s members.
+ *  outside its declared `lo..hi` range, or a string outside an `enum`'s members,
+ *  or if `vtype.kind` is not a recognized val type kind.
  *
  */
 
@@ -81,15 +82,15 @@ export function validate_val_value(name: string, vtype: JssmValType, value: any,
       }
       break;
     }
-    // defense-in-depth (jssm#758): JssmValType is a closed union the grammar
-    // only ever emits four kinds of, so this default is unreachable at runtime;
-    // the `never` assignment turns an unhandled future kind into a compile error.
-    /* v8 ignore start */
+    // exhaustiveness guard (jssm#758): the grammar only ever emits these four
+    // kinds, but a hand-built config (`val_definition` passed straight to the
+    // constructor or `from`'s extra fields) can carry any `kind` at runtime, so
+    // an unknown kind must be rejected rather than silently pass. The `never`
+    // assignment also turns an unhandled future kind into a compile error.
     default: {
       const _exhaustive: never = vtype;
       throw new JssmError(machine, `val "${name}" has an unhandled type kind: ${JSON.stringify(_exhaustive)}`);
     }
-    /* v8 ignore stop */
   }
 }
 
