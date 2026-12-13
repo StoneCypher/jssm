@@ -1,0 +1,10 @@
+{
+  "release": "5.164.2",
+  "instanceType": "c8g.medium",
+  "arch": "arm64",
+  "mode": "normal",
+  "commitSha": "5c4ab75931b1d1155162e41f5e62b7f9adf3bf72",
+  "region": "us-east-1",
+  "timestamp": "2026-12-12T22:02:28Z",
+  "runner": "graviton_perf.cjs --detached"
+}

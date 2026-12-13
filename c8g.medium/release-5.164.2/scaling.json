@@ -1,0 +1,1130 @@
+{
+  "name": "jssm scaling diagnostic suite",
+  "date": "2026-12-12T21:59:11.300Z",
+  "version": "5.164.2",
+  "results": [
+    {
+      "name": "chain-10 transition()",
+      "ops": 19369800,
+      "margin": 2,
+      "percentSlower": 98.96,
+      "allocBytesPerOp": 97.36,
+      "latencyMsMin": 0.005029228327473631,
+      "latencyMsMedian": 0.005064277247614264,
+      "latencyMsMax": 0.009463379809141135,
+      "coldMs": 0.068288,
+      "warmMs": 0.011129,
+      "warmupRatio": 6.1360409740318085
+    },
+    {
+      "name": "chain-50 transition()",
+      "ops": 18312500,
+      "margin": 0.67,
+      "percentSlower": 99.02,
+      "allocBytesPerOp": 58.56,
+      "latencyMsMin": 0.005394202889176369,
+      "latencyMsMedian": 0.005419538961476113,
+      "latencyMsMax": 0.006800718170047475,
+      "coldMs": 0.016185,
+      "warmMs": 0.010922,
+      "warmupRatio": 1.4818714521149974
+    },
+    {
+      "name": "chain-200 transition()",
+      "ops": 17183800,
+      "margin": 0.2,
+      "percentSlower": 99.54,
+      "allocBytesPerOp": 57.28,
+      "latencyMsMin": 0.011299064356435642,
+      "latencyMsMedian": 0.011630148964896489,
+      "latencyMsMax": 0.012209595409540953,
+      "coldMs": 0.029755,
+      "warmMs": 0.022534,
+      "warmupRatio": 1.320449099139079
+    },
+    {
+      "name": "chain-1000 transition()",
+      "ops": 15916000,
+      "margin": 0.43,
+      "percentSlower": 99.91,
+      "allocBytesPerOp": 56.256,
+      "latencyMsMin": 0.06201546724351051,
+      "latencyMsMedian": 0.0625859826946848,
+      "latencyMsMax": 0.07555485161290322,
+      "coldMs": 0.34519,
+      "warmMs": 0.120592,
+      "warmupRatio": 2.8624618548494096
+    },
+    {
+      "name": "dense-10 transition()",
+      "ops": 19755900,
+      "margin": 2.41,
+      "percentSlower": 98.94,
+      "allocBytesPerOp": 58.56,
+      "latencyMsMin": 0.0049472655601659745,
+      "latencyMsMedian": 0.004966429065060718,
+      "latencyMsMax": 0.010764388685951228,
+      "coldMs": 0.014478,
+      "warmMs": 0.005342,
+      "warmupRatio": 2.7102208910520402
+    },
+    {
+      "name": "dense-50 transition()",
+      "ops": 16865000,
+      "margin": 0.69,
+      "percentSlower": 99.09,
+      "allocBytesPerOp": 58.56,
+      "latencyMsMin": 0.005858833996722079,
+      "latencyMsMedian": 0.005894484195738703,
+      "latencyMsMax": 0.007906315499882929,
+      "coldMs": 0.03864,
+      "warmMs": 0.006213,
+      "warmupRatio": 6.219217769193627
+    },
+    {
+      "name": "dense-200 transition()",
+      "ops": 14603000,
+      "margin": 0.13,
+      "percentSlower": 99.61,
+      "allocBytesPerOp": 57.28,
+      "latencyMsMin": 0.01355591051212938,
+      "latencyMsMedian": 0.013672131132075471,
+      "latencyMsMax": 0.013990246900269543,
+      "coldMs": 0.143215,
+      "warmMs": 0.015327,
+      "warmupRatio": 9.343968160762055
+    },
+    {
+      "name": "hub-50 transition()",
+      "ops": 18219376,
+      "margin": 0.15,
+      "percentSlower": 99.5,
+      "allocBytesPerOp": 57.30612244897959,
+      "latencyMsMin": 0.010614536140791955,
+      "latencyMsMedian": 0.010729188770165514,
+      "latencyMsMax": 0.011109516237167398,
+      "coldMs": 0.029084,
+      "warmMs": 0.011345,
+      "warmupRatio": 2.563596297928603
+    },
+    {
+      "name": "hub-200 transition()",
+      "ops": 19047882,
+      "margin": 0.16,
+      "percentSlower": 99.74,
+      "allocBytesPerOp": 56.64321608040201,
+      "latencyMsMin": 0.020521703521703523,
+      "latencyMsMedian": 0.020896777641277644,
+      "latencyMsMax": 0.02131415140108741,
+      "coldMs": 0.03924,
+      "warmMs": 0.0266,
+      "warmupRatio": 1.475187969924812
+    },
+    {
+      "name": "hooked-200 transition()",
+      "ops": 10482922,
+      "margin": 1.16,
+      "percentSlower": 99.86,
+      "allocBytesPerOp": 136.643216080402,
+      "latencyMsMin": 0.037560216804201046,
+      "latencyMsMedian": 0.03768697074268567,
+      "latencyMsMax": 0.060432221230158734,
+      "coldMs": 0.056697,
+      "warmMs": 0.036907,
+      "warmupRatio": 1.5362126425881268
+    },
+    {
+      "name": "messy-1000 transition()",
+      "ops": 17500808,
+      "margin": 1.01,
+      "percentSlower": 99.1,
+      "allocBytesPerOp": 58.92307692307692,
+      "latencyMsMin": 0.005853030320631971,
+      "latencyMsMedian": 0.005892992565055762,
+      "latencyMsMax": 0.008907999840764331,
+      "coldMs": 0.022702,
+      "warmMs": 0.009934,
+      "warmupRatio": 2.285282866921683
+    },
+    {
+      "name": "messy-5000 transition()",
+      "ops": 15353100,
+      "margin": 1.19,
+      "percentSlower": 99.18,
+      "allocBytesPerOp": 58.56,
+      "latencyMsMin": 0.006427951306564691,
+      "latencyMsMedian": 0.006457609050350541,
+      "latencyMsMax": 0.010351298760724499,
+      "coldMs": 0.027713,
+      "warmMs": 0.010036,
+      "warmupRatio": 2.7613591072140298
+    },
+    {
+      "name": "chain-10 action()",
+      "ops": 17501600,
+      "margin": 2.94,
+      "percentSlower": 99.06,
+      "allocBytesPerOp": 101.12,
+      "latencyMsMin": 0.0055312507716049385,
+      "latencyMsMedian": 0.005547669028116006,
+      "latencyMsMax": 0.011614292718016821
+    },
+    {
+      "name": "chain-50 action()",
+      "ops": 17797800,
+      "margin": 0.11,
+      "percentSlower": 99.04,
+      "allocBytesPerOp": 58.56,
+      "latencyMsMin": 0.0055779993310291,
+      "latencyMsMedian": 0.005609419480664215,
+      "latencyMsMax": 0.005712694875516356
+    },
+    {
+      "name": "chain-200 action()",
+      "ops": 16445200,
+      "margin": 0.28,
+      "percentSlower": 99.56,
+      "allocBytesPerOp": 57.28,
+      "latencyMsMin": 0.011778229215594176,
+      "latencyMsMedian": 0.012135753287928605,
+      "latencyMsMax": 0.012791935650540159
+    },
+    {
+      "name": "chain-1000 action()",
+      "ops": 15069000,
+      "margin": 1.19,
+      "percentSlower": 99.92,
+      "allocBytesPerOp": 56.256,
+      "latencyMsMin": 0.06523350847457626,
+      "latencyMsMedian": 0.06592841329856584,
+      "latencyMsMax": 0.10464293226381462
+    },
+    {
+      "name": "dense-10 action()",
+      "ops": 17170800,
+      "margin": 2.53,
+      "percentSlower": 99.08,
+      "allocBytesPerOp": 58.56,
+      "latencyMsMin": 0.005680891968647053,
+      "latencyMsMedian": 0.0057005878677723505,
+      "latencyMsMax": 0.011211884095811102
+    },
+    {
+      "name": "dense-50 action()",
+      "ops": 15023400,
+      "margin": 0.15,
+      "percentSlower": 99.19,
+      "allocBytesPerOp": 58.56,
+      "latencyMsMin": 0.006589500856277171,
+      "latencyMsMedian": 0.006635229345104757,
+      "latencyMsMax": 0.006839259669966996
+    },
+    {
+      "name": "dense-200 action()",
+      "ops": 12259000,
+      "margin": 0.48,
+      "percentSlower": 99.67,
+      "allocBytesPerOp": 57.28,
+      "latencyMsMin": 0.016114688788659796,
+      "latencyMsMedian": 0.016284335051546393,
+      "latencyMsMax": 0.020200676529255317
+    },
+    {
+      "name": "hub-50 action()",
+      "ops": 18619608,
+      "margin": 0.13,
+      "percentSlower": 99.49,
+      "allocBytesPerOp": 57.30612244897959,
+      "latencyMsMin": 0.01042276603695246,
+      "latencyMsMedian": 0.01050425243927756,
+      "latencyMsMax": 0.010894175157894738
+    },
+    {
+      "name": "hub-200 action()",
+      "ops": 18623216,
+      "margin": 1.03,
+      "percentSlower": 99.75,
+      "allocBytesPerOp": 56.64321608040201,
+      "latencyMsMin": 0.021106169691853104,
+      "latencyMsMedian": 0.02121758674546222,
+      "latencyMsMax": 0.031812669058674546
+    },
+    {
+      "name": "hooked-200 action()",
+      "ops": 7717220,
+      "margin": 0.05,
+      "percentSlower": 99.9,
+      "allocBytesPerOp": 136.643216080402,
+      "latencyMsMin": 0.0510944693877551,
+      "latencyMsMedian": 0.051578778806281644,
+      "latencyMsMax": 0.05204842679127726
+    },
+    {
+      "name": "chain-10 edges_between()",
+      "ops": 232674,
+      "margin": 0.11,
+      "percentSlower": 98.75,
+      "allocBytesPerOp": 357.92,
+      "latencyMsMin": 0.004262338359315104,
+      "latencyMsMedian": 0.0042919399437771535,
+      "latencyMsMax": 0.004405456412011293
+    },
+    {
+      "name": "chain-50 edges_between()",
+      "ops": 200266,
+      "margin": 2.91,
+      "percentSlower": 98.92,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.00482321200461716,
+      "latencyMsMedian": 0.004859772701038861,
+      "latencyMsMax": 0.009909975952289343
+    },
+    {
+      "name": "chain-200 edges_between()",
+      "ops": 194144,
+      "margin": 0.13,
+      "percentSlower": 98.96,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.0051078232771822355,
+      "latencyMsMedian": 0.005140960694231751,
+      "latencyMsMax": 0.00526797100561511
+    },
+    {
+      "name": "chain-1000 edges_between()",
+      "ops": 166542,
+      "margin": 2.26,
+      "percentSlower": 99.11,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.005821534929675695,
+      "latencyMsMedian": 0.005936230913789054,
+      "latencyMsMax": 0.012475396506962473
+    },
+    {
+      "name": "dense-10 edges_between()",
+      "ops": 187652,
+      "margin": 0.85,
+      "percentSlower": 98.99,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.005270899852569502,
+      "latencyMsMedian": 0.005297007372679438,
+      "latencyMsMax": 0.007548126406807577
+    },
+    {
+      "name": "dense-50 edges_between()",
+      "ops": 79646,
+      "margin": 1.31,
+      "percentSlower": 99.57,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.011784158341187559,
+      "latencyMsMedian": 0.01245398821866164,
+      "latencyMsMax": 0.020265374081496326
+    },
+    {
+      "name": "dense-200 edges_between()",
+      "ops": 27320,
+      "margin": 1.08,
+      "percentSlower": 99.85,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.036060640489913545,
+      "latencyMsMedian": 0.036431480519480516,
+      "latencyMsMax": 0.056372039707419025
+    },
+    {
+      "name": "hub-50 edges_between()",
+      "ops": 113675,
+      "margin": 2.36,
+      "percentSlower": 99.39,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.008518785487376692,
+      "latencyMsMedian": 0.008640282812238755,
+      "latencyMsMax": 0.016431590034533795
+    },
+    {
+      "name": "hub-200 edges_between()",
+      "ops": 49275,
+      "margin": 0.77,
+      "percentSlower": 99.74,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.020037454545454546,
+      "latencyMsMedian": 0.020199496189330122,
+      "latencyMsMax": 0.028022670019157085
+    },
+    {
+      "name": "hooked-200 edges_between()",
+      "ops": 49184,
+      "margin": 0.58,
+      "percentSlower": 99.74,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.020154484312148026,
+      "latencyMsMedian": 0.020248180096696215,
+      "latencyMsMax": 0.02621927664728682
+    },
+    {
+      "name": "messy-1000 edges_between()",
+      "ops": 191117,
+      "margin": 0.11,
+      "percentSlower": 98.97,
+      "allocBytesPerOp": 315.52,
+      "latencyMsMin": 0.005185477859587266,
+      "latencyMsMedian": 0.005226845172664109,
+      "latencyMsMax": 0.005335871305610287
+    },
+    {
+      "name": "messy-5000 edges_between()",
+      "ops": 187987,
+      "margin": 2.06,
+      "percentSlower": 98.99,
+      "allocBytesPerOp": 314.56,
+      "latencyMsMin": 0.0052175548286604355,
+      "latencyMsMedian": 0.005258809345794392,
+      "latencyMsMax": 0.010622666243654821
+    },
+    {
+      "name": "chain-10 has_state()",
+      "ops": 18268811,
+      "margin": 1.88,
+      "percentSlower": 1.84,
+      "allocBytesPerOp": 40.96,
+      "latencyMsMin": 0.000052192612806277915,
+      "latencyMsMedian": 0.0000533269444386276,
+      "latencyMsMax": 0.00009726642095247843
+    },
+    {
+      "name": "chain-50 has_state()",
+      "ops": 18151867,
+      "margin": 2.72,
+      "percentSlower": 2.47,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.00005244210787906623,
+      "latencyMsMedian": 0.00005319478445200329,
+      "latencyMsMax": 0.00011604775296509622
+    },
+    {
+      "name": "chain-200 has_state()",
+      "ops": 18371278,
+      "margin": 0.91,
+      "percentSlower": 1.29,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.00005240745019882963,
+      "latencyMsMedian": 0.00005328293711524618,
+      "latencyMsMax": 0.00006283494030326928
+    },
+    {
+      "name": "chain-1000 has_state()",
+      "ops": 18459980,
+      "margin": 0.91,
+      "percentSlower": 0.81,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.00005251019695358671,
+      "latencyMsMedian": 0.00005321671746082771,
+      "latencyMsMax": 0.00006368045939351978
+    },
+    {
+      "name": "dense-10 has_state()",
+      "ops": 18611056,
+      "margin": 1.05,
+      "percentSlower": 0,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.00005221626899925029,
+      "latencyMsMedian": 0.00005286347413645204,
+      "latencyMsMax": 0.00007045793602217193
+    },
+    {
+      "name": "dense-50 has_state()",
+      "ops": 18112142,
+      "margin": 1.99,
+      "percentSlower": 2.68,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.00005249834387769658,
+      "latencyMsMedian": 0.00005366857604081307,
+      "latencyMsMax": 0.00009764607348759925
+    },
+    {
+      "name": "dense-200 has_state()",
+      "ops": 18433099,
+      "margin": 1.02,
+      "percentSlower": 0.96,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.000052555297632921145,
+      "latencyMsMedian": 0.00005324783700935163,
+      "latencyMsMax": 0.00006487359551151623
+    },
+    {
+      "name": "hub-50 has_state()",
+      "ops": 18229430,
+      "margin": 0.95,
+      "percentSlower": 2.05,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.000052740686065687855,
+      "latencyMsMedian": 0.000053901725635935844,
+      "latencyMsMax": 0.00006568333825775163
+    },
+    {
+      "name": "hub-200 has_state()",
+      "ops": 18307219,
+      "margin": 1,
+      "percentSlower": 1.63,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.00005261685485125291,
+      "latencyMsMedian": 0.00005373395351574487,
+      "latencyMsMax": 0.00006639238272793386
+    },
+    {
+      "name": "hooked-200 has_state()",
+      "ops": 18230549,
+      "margin": 1.77,
+      "percentSlower": 2.04,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.000052534962625300213,
+      "latencyMsMedian": 0.00005328566830948617,
+      "latencyMsMax": 0.00009184110614111543
+    },
+    {
+      "name": "messy-1000 has_state()",
+      "ops": 18361295,
+      "margin": 0.97,
+      "percentSlower": 1.34,
+      "allocBytesPerOp": 3.52,
+      "latencyMsMin": 0.000052725569318627934,
+      "latencyMsMedian": 0.00005370321077773543,
+      "latencyMsMax": 0.00006562920956882607
+    },
+    {
+      "name": "messy-5000 has_state()",
+      "ops": 18205234,
+      "margin": 1.39,
+      "percentSlower": 2.18,
+      "allocBytesPerOp": 2.56,
+      "latencyMsMin": 0.0000525274714968566,
+      "latencyMsMedian": 0.00005368455106435734,
+      "latencyMsMax": 0.00007695477861392683
+    },
+    {
+      "name": "chain-10 list_exit_actions()",
+      "ops": 331672,
+      "margin": 2.57,
+      "percentSlower": 98.22,
+      "allocBytesPerOp": 138.24,
+      "latencyMsMin": 0.0029489061013565094,
+      "latencyMsMedian": 0.0029719270769487183,
+      "latencyMsMax": 0.006765477269927313
+    },
+    {
+      "name": "chain-50 list_exit_actions()",
+      "ops": 298724,
+      "margin": 3.58,
+      "percentSlower": 98.39,
+      "allocBytesPerOp": 98.56,
+      "latencyMsMin": 0.0031908630119562454,
+      "latencyMsMedian": 0.0032185918977359453,
+      "latencyMsMax": 0.006844854108369371
+    },
+    {
+      "name": "chain-200 list_exit_actions()",
+      "ops": 303910,
+      "margin": 0.17,
+      "percentSlower": 98.37,
+      "allocBytesPerOp": 98.56,
+      "latencyMsMin": 0.0032614960542620493,
+      "latencyMsMedian": 0.0032832216974251235,
+      "latencyMsMax": 0.0034317116412462523
+    },
+    {
+      "name": "chain-1000 list_exit_actions()",
+      "ops": 287005,
+      "margin": 0.16,
+      "percentSlower": 98.46,
+      "allocBytesPerOp": 98.56,
+      "latencyMsMin": 0.003449684348485894,
+      "latencyMsMedian": 0.0034779715803269643,
+      "latencyMsMax": 0.0036371554114644406
+    },
+    {
+      "name": "dense-10 list_exit_actions()",
+      "ops": 209255,
+      "margin": 1.3,
+      "percentSlower": 98.88,
+      "allocBytesPerOp": 162.56,
+      "latencyMsMin": 0.004721263043683366,
+      "latencyMsMedian": 0.00473955118407397,
+      "latencyMsMax": 0.007907414751330995
+    },
+    {
+      "name": "dense-50 list_exit_actions()",
+      "ops": 68812,
+      "margin": 1.82,
+      "percentSlower": 99.63,
+      "allocBytesPerOp": 482.56,
+      "latencyMsMin": 0.01419153592561285,
+      "latencyMsMedian": 0.014337716258100873,
+      "latencyMsMax": 0.02517595012679628
+    },
+    {
+      "name": "dense-200 list_exit_actions()",
+      "ops": 19085,
+      "margin": 1.28,
+      "percentSlower": 99.9,
+      "allocBytesPerOp": 1682.56,
+      "latencyMsMin": 0.051611529835390954,
+      "latencyMsMedian": 0.05205284607438017,
+      "latencyMsMax": 0.08577711804384486
+    },
+    {
+      "name": "hub-50 list_exit_actions()",
+      "ops": 110848,
+      "margin": 1.38,
+      "percentSlower": 99.4,
+      "allocBytesPerOp": 290.56,
+      "latencyMsMin": 0.008895685789938216,
+      "latencyMsMedian": 0.008953789761694616,
+      "latencyMsMax": 0.015368164041281914
+    },
+    {
+      "name": "hub-200 list_exit_actions()",
+      "ops": 36272,
+      "margin": 0.81,
+      "percentSlower": 99.81,
+      "allocBytesPerOp": 890.56,
+      "latencyMsMin": 0.027197473655621945,
+      "latencyMsMedian": 0.027450784084736557,
+      "latencyMsMax": 0.03875841828087167
+    },
+    {
+      "name": "hooked-200 list_exit_actions()",
+      "ops": 35797,
+      "margin": 1.09,
+      "percentSlower": 99.81,
+      "allocBytesPerOp": 890.56,
+      "latencyMsMin": 0.027557682417582417,
+      "latencyMsMedian": 0.027778566998892577,
+      "latencyMsMax": 0.042828702830188685
+    },
+    {
+      "name": "chain-10 probable_action_exits()",
+      "ops": 173231,
+      "margin": 2.43,
+      "percentSlower": 99.07,
+      "allocBytesPerOp": 383.84,
+      "latencyMsMin": 0.0056525494715538565,
+      "latencyMsMedian": 0.005692830672363391,
+      "latencyMsMax": 0.012628370362041827
+    },
+    {
+      "name": "chain-50 probable_action_exits()",
+      "ops": 166852,
+      "margin": 1.39,
+      "percentSlower": 99.1,
+      "allocBytesPerOp": 378.56,
+      "latencyMsMin": 0.005903995754216298,
+      "latencyMsMedian": 0.005941854809211577,
+      "latencyMsMax": 0.010181265820698749
+    },
+    {
+      "name": "chain-200 probable_action_exits()",
+      "ops": 161321,
+      "margin": 2.48,
+      "percentSlower": 99.13,
+      "allocBytesPerOp": 378.56,
+      "latencyMsMin": 0.006037676285921276,
+      "latencyMsMedian": 0.006080844393315573,
+      "latencyMsMax": 0.012978002421307505
+    },
+    {
+      "name": "chain-1000 probable_action_exits()",
+      "ops": 158706,
+      "margin": 0.13,
+      "percentSlower": 99.15,
+      "allocBytesPerOp": 378.56,
+      "latencyMsMin": 0.006204725946079644,
+      "latencyMsMedian": 0.0062953827603264905,
+      "latencyMsMax": 0.00643010400692555
+    },
+    {
+      "name": "dense-10 probable_action_exits()",
+      "ops": 62444,
+      "margin": 0.65,
+      "percentSlower": 99.66,
+      "allocBytesPerOp": 826.56,
+      "latencyMsMin": 0.015910263124403436,
+      "latencyMsMedian": 0.015952944320712696,
+      "latencyMsMax": 0.021260708453757226
+    },
+    {
+      "name": "dense-50 probable_action_exits()",
+      "ops": 11842,
+      "margin": 2.64,
+      "percentSlower": 99.94,
+      "allocBytesPerOp": 4098.64,
+      "latencyMsMin": 0.08264530642504118,
+      "latencyMsMedian": 0.08291552224052717,
+      "latencyMsMax": 0.18579002141680395
+    },
+    {
+      "name": "dense-200 probable_action_exits()",
+      "ops": 2971,
+      "margin": 0.91,
+      "percentSlower": 99.98,
+      "allocBytesPerOp": 15484.64,
+      "latencyMsMin": 0.33119042384105957,
+      "latencyMsMedian": 0.33480781125827813,
+      "latencyMsMax": 0.4899748936170213
+    },
+    {
+      "name": "hub-50 probable_action_exits()",
+      "ops": 23456,
+      "margin": 0.76,
+      "percentSlower": 99.87,
+      "allocBytesPerOp": 2238.56,
+      "latencyMsMin": 0.04216850084317032,
+      "latencyMsMedian": 0.04244423910673754,
+      "latencyMsMax": 0.05899185764809903
+    },
+    {
+      "name": "hub-200 probable_action_exits()",
+      "ops": 6267,
+      "margin": 0.84,
+      "percentSlower": 99.97,
+      "allocBytesPerOp": 7922.88,
+      "latencyMsMin": 0.15823474921630093,
+      "latencyMsMedian": 0.15887299686520376,
+      "latencyMsMax": 0.22752575862068966
+    },
+    {
+      "name": "hooked-200 probable_action_exits()",
+      "ops": 6249,
+      "margin": 0.06,
+      "percentSlower": 99.97,
+      "allocBytesPerOp": 7922.88,
+      "latencyMsMin": 0.15906197142857142,
+      "latencyMsMedian": 0.1599732761904762,
+      "latencyMsMax": 0.16223922115384617
+    },
+    {
+      "name": "chain-10 construct()",
+      "ops": 9922,
+      "margin": 17.31,
+      "percentSlower": 99.95,
+      "footprintBytes": -28072,
+      "bytesPerState": -2807.2,
+      "bytesPerEdge": -2807.2,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 62,
+      "latencyMsMin": 0.05796786043829297,
+      "latencyMsMedian": 0.06632912370642702,
+      "latencyMsMax": 0.5565331434262948,
+      "parseMs": 0.621305,
+      "constructMs": 0.226344,
+      "buildMs": 0
+    },
+    {
+      "name": "chain-50 construct()",
+      "ops": 4218,
+      "margin": 7.26,
+      "percentSlower": 99.98,
+      "footprintBytes": 156872,
+      "bytesPerState": 3137.44,
+      "bytesPerEdge": 3137.44,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 302,
+      "latencyMsMin": 0.1795800105263158,
+      "latencyMsMedian": 0.1957918210526316,
+      "latencyMsMax": 0.4239584716981132,
+      "parseMs": 0.272528,
+      "constructMs": 0.370209,
+      "buildMs": 0.09768100000000002
+    },
+    {
+      "name": "chain-200 construct()",
+      "ops": 1282,
+      "margin": 6.09,
+      "percentSlower": 99.99,
+      "footprintBytes": 337128,
+      "bytesPerState": 1685.64,
+      "bytesPerEdge": 1685.64,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 1202,
+      "latencyMsMin": 0.6311417108433736,
+      "latencyMsMedian": 0.6937815542168675,
+      "latencyMsMax": 1.318790795180723,
+      "parseMs": 0.74355,
+      "constructMs": 1.862586,
+      "buildMs": 1.119036
+    },
+    {
+      "name": "chain-1000 construct()",
+      "ops": 261,
+      "margin": 5.45,
+      "percentSlower": 100,
+      "footprintBytes": 1115104,
+      "bytesPerState": 1115.104,
+      "bytesPerEdge": 1115.104,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 6002,
+      "latencyMsMin": 3.168680388888889,
+      "latencyMsMedian": 3.4589206666666668,
+      "latencyMsMax": 6.220135888888889,
+      "parseMs": 2.546946,
+      "constructMs": 10.982898,
+      "buildMs": 8.435952
+    },
+    {
+      "name": "dense-10 construct()",
+      "ops": 3341,
+      "margin": 5.75,
+      "percentSlower": 99.98,
+      "footprintBytes": 139064,
+      "bytesPerState": 13906.4,
+      "bytesPerEdge": 1545.1555555555556,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 302,
+      "latencyMsMin": 0.2553435510204082,
+      "latencyMsMedian": 0.2704831071428571,
+      "latencyMsMax": 0.5719068979591837,
+      "parseMs": 0.21738,
+      "constructMs": 0.305108,
+      "buildMs": 0.087728
+    },
+    {
+      "name": "dense-50 construct()",
+      "ops": 143,
+      "margin": 5.88,
+      "percentSlower": 100,
+      "footprintBytes": 724712,
+      "bytesPerState": 14494.24,
+      "bytesPerEdge": 295.8008163265306,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 7502,
+      "latencyMsMin": 6.408007444444444,
+      "latencyMsMedian": 6.691720333333334,
+      "latencyMsMax": 20.615429000000002,
+      "parseMs": 4.790535,
+      "constructMs": 10.404192,
+      "buildMs": 5.613657
+    },
+    {
+      "name": "dense-200 construct()",
+      "ops": 7,
+      "margin": 8.51,
+      "percentSlower": 100,
+      "footprintBytes": 10669184,
+      "bytesPerState": 53345.92,
+      "bytesPerEdge": 268.06994974874374,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 120002,
+      "latencyMsMin": 111.566283,
+      "latencyMsMedian": 122.59446799999999,
+      "latencyMsMax": 197.191699,
+      "parseMs": 88.282513,
+      "constructMs": 128.074732,
+      "buildMs": 39.79221900000002
+    },
+    {
+      "name": "hub-50 construct()",
+      "ops": 2714,
+      "margin": 6.51,
+      "percentSlower": 99.99,
+      "footprintBytes": 177104,
+      "bytesPerState": 3542.08,
+      "bytesPerEdge": 1807.1836734693877,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 446,
+      "latencyMsMin": 0.2982480595238095,
+      "latencyMsMedian": 0.32266553896103894,
+      "latencyMsMax": 0.8150915357142856,
+      "parseMs": 0.234003,
+      "constructMs": 0.301134,
+      "buildMs": 0.06713100000000002
+    },
+    {
+      "name": "hub-200 construct()",
+      "ops": 748,
+      "margin": 5.3,
+      "percentSlower": 100,
+      "footprintBytes": 421376,
+      "bytesPerState": 2106.88,
+      "bytesPerEdge": 1058.7336683417086,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 1796,
+      "latencyMsMin": 1.1523411590909092,
+      "latencyMsMedian": 1.2337400681818183,
+      "latencyMsMax": 2.42304325,
+      "parseMs": 0.811414,
+      "constructMs": 1.147895,
+      "buildMs": 0.33648100000000014
+    },
+    {
+      "name": "hooked-200 construct()",
+      "ops": 747,
+      "margin": 5.46,
+      "percentSlower": 100,
+      "footprintBytes": 385504,
+      "bytesPerState": 1927.52,
+      "bytesPerEdge": 968.6030150753769,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 2194,
+      "latencyMsMin": 1.1511560227272728,
+      "latencyMsMedian": 1.2258715113636363,
+      "latencyMsMax": 2.38106125,
+      "parseMs": 0.805807,
+      "constructMs": 1.141837,
+      "buildMs": 0.33602999999999994
+    },
+    {
+      "name": "messy-1000 construct()",
+      "ops": 104,
+      "margin": 4.42,
+      "percentSlower": 100,
+      "footprintBytes": 1782408,
+      "bytesPerState": null,
+      "bytesPerEdge": 594.136,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 12002,
+      "latencyMsMin": 8.483269857142856,
+      "latencyMsMedian": 9.125067357142857,
+      "latencyMsMax": 16.257907,
+      "parseMs": 13.588157,
+      "constructMs": 12.880908,
+      "buildMs": 0
+    },
+    {
+      "name": "messy-5000 construct()",
+      "ops": 19,
+      "margin": 8.84,
+      "percentSlower": 100,
+      "footprintBytes": 7655280,
+      "bytesPerState": null,
+      "bytesPerEdge": 510.352,
+      "mapCount": 33,
+      "setCount": 5,
+      "arrayCount": 10,
+      "containerEntries": 60002,
+      "latencyMsMin": 46.657865,
+      "latencyMsMedian": 49.160855500000004,
+      "latencyMsMax": 127.85254900000001,
+      "parseMs": 34.029606,
+      "constructMs": 50.986063,
+      "buildMs": 16.956457
+    },
+    {
+      "name": "carrying groups n=10",
+      "deltaBytes": 21184,
+      "variantBytes": 124248,
+      "plainBytes": 103064,
+      "samples": 5
+    },
+    {
+      "name": "carrying property n=10",
+      "deltaBytes": 10680,
+      "variantBytes": 113744,
+      "plainBytes": 103064,
+      "samples": 5
+    },
+    {
+      "name": "carrying groups n=200",
+      "deltaBytes": 30632,
+      "variantBytes": 357344,
+      "plainBytes": 326712,
+      "samples": 5
+    },
+    {
+      "name": "carrying property n=200",
+      "deltaBytes": 9392,
+      "variantBytes": 336104,
+      "plainBytes": 326712,
+      "samples": 5
+    }
+  ],
+  "fastest": {
+    "name": "dense-10 has_state()",
+    "index": 38
+  },
+  "slowest": {
+    "name": "dense-200 construct()",
+    "index": 72
+  },
+  "exponents": {
+    "transition()": {
+      "chain": {
+        "exponent": 0.042915164088819596,
+        "r2": 0.9946552974447638,
+        "points": 4
+      },
+      "dense": {
+        "exponent": 0.100816470572451,
+        "r2": 0.999748417598518,
+        "points": 3
+      },
+      "hub": {
+        "exponent": -0.03207851980804943,
+        "r2": 0.9999999999999999,
+        "points": 2
+      },
+      "messy": {
+        "exponent": 0.08135116132165585,
+        "r2": 1,
+        "points": 2
+      }
+    },
+    "action()": {
+      "chain": {
+        "exponent": 0.034533976802154386,
+        "r2": 0.8096326060774561,
+        "points": 4
+      },
+      "dense": {
+        "exponent": 0.1116919977427123,
+        "r2": 0.9740090164338215,
+        "points": 3
+      },
+      "hub": {
+        "exponent": -0.0001397650114764947,
+        "r2": 1.0000000000000004,
+        "points": 2
+      }
+    },
+    "edges_between()": {
+      "chain": {
+        "exponent": 0.06843954445208626,
+        "r2": 0.9605515190648616,
+        "points": 4
+      },
+      "dense": {
+        "exponent": 0.6402890886593007,
+        "r2": 0.9886576047692444,
+        "points": 3
+      },
+      "hub": {
+        "exponent": 0.6029936138505266,
+        "r2": 1.0000000000000002,
+        "points": 2
+      },
+      "messy": {
+        "exponent": 0.010260100324200438,
+        "r2": 1,
+        "points": 2
+      }
+    },
+    "has_state()": {
+      "chain": {
+        "exponent": -0.0027927892777863048,
+        "r2": 0.5711104822440991,
+        "points": 4
+      },
+      "dense": {
+        "exponent": 0.003571392615909968,
+        "r2": 0.150993926791287,
+        "points": 3
+      },
+      "hub": {
+        "exponent": -0.0030716000831595563,
+        "r2": 1,
+        "points": 2
+      },
+      "messy": {
+        "exponent": 0.005303579126375747,
+        "r2": 1,
+        "points": 2
+      }
+    },
+    "list_exit_actions()": {
+      "chain": {
+        "exponent": 0.02776825918449907,
+        "r2": 0.7982486191281304,
+        "points": 4
+      },
+      "dense": {
+        "exponent": 0.796469617031982,
+        "r2": 0.9929580769679719,
+        "points": 3
+      },
+      "hub": {
+        "exponent": 0.8058272694929697,
+        "r2": 0.9999999999999998,
+        "points": 2
+      }
+    },
+    "probable_action_exits()": {
+      "chain": {
+        "exponent": 0.019456610103660954,
+        "r2": 0.9696848513711728,
+        "points": 4
+      },
+      "dense": {
+        "exponent": 1.0170086482766578,
+        "r2": 0.9998994232495356,
+        "points": 3
+      },
+      "hub": {
+        "exponent": 0.9520550551727738,
+        "r2": 1,
+        "points": 2
+      }
+    },
+    "construct()": {
+      "chain": {
+        "exponent": 0.79572101738914,
+        "r2": 0.9812751730745878,
+        "points": 4
+      },
+      "dense": {
+        "exponent": 2.056277148577033,
+        "r2": 0.9990752994775379,
+        "points": 3
+      },
+      "hub": {
+        "exponent": 0.9296552727656088,
+        "r2": 0.9999999999999997,
+        "points": 2
+      },
+      "messy": {
+        "exponent": 1.0562395149521102,
+        "r2": 0.9999999999999998,
+        "points": 2
+      }
+    }
+  },
+  "bundles": {
+    "jssm.es5.cjs": {
+      "raw": 478102,
+      "gzip": 65008,
+      "brotli": 49280
+    },
+    "jssm.es6.mjs": {
+      "raw": 477127,
+      "gzip": 64866,
+      "brotli": 49165
+    },
+    "jssm.es5.iife.js": {
+      "raw": 478149,
+      "gzip": 65034,
+      "brotli": 49231
+    }
+  },
+  "loadMs": 13.037479,
+  "gc": {
+    "count": 20704,
+    "pauseMs": 17411.527255001434
+  }
+}
